@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate --no-hints && next build",
-    "vercel-build": "if [ \"$VERCEL_ENV\" = production ] && [ -n \"$DATABASE_URL\" ]; then pnpm db:migrate --yes; fi && pnpm build",
+    "vercel-build": "if [ \"$VERCEL_ENV\" = production ] && [ -n \"$DATABASE_URL\" ] && [ \"$USE_STATIC_CONTENT\" != true ]; then pnpm db:migrate --yes; fi && pnpm build",
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

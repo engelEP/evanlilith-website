@@ -52,9 +52,9 @@ If Node.js 26 fails with `libatomic.so.1: cannot open shared object file` on Deb
 
 ## Update content
 
-With `DATABASE_URL` set, products, collections, gallery, contact and main texts are edited through the admin API, and the contact variables count only until the first edit of the settings. The hero photo, the About photo and the logo always come from the repository.
+With `DATABASE_URL` set and without `USE_STATIC_CONTENT=true`, products, collections, gallery, contact and main texts are edited through the admin API, and the contact variables count only until the first edit of the settings. The hero photo, the About photo and the logo always come from the repository.
 
-Without it, edit these files:
+Otherwise, edit these files:
 
 | What                | Where                                      |
 | ------------------- | ------------------------------------------ |
@@ -125,7 +125,7 @@ Then use two projects, `dev` (also for Vercel previews) and `prod`. For each one
 - **Published pages** stay as they are: visitors do not use the database.
 - **A new production deployment** stops at the migrations, and Vercel keeps the previous one online.
 - **A preview or local build** applies no migrations. It uses the content of the repository, with a warning in the build log. The site looks for the database about once a minute, when it has visitors, and changes to its content by itself. Until then it can show older texts and prices, or designs that were retired.
-- To deploy while it is down, remove `DATABASE_URL` and redeploy: the site uses the content of the repository, and the admin API is off. The other variables can stay.
+- To deploy while it is down, set `USE_STATIC_CONTENT=true` and redeploy: the site uses the content of the repository, and the admin API is off. Nothing in the database changes. Remove it and redeploy to go back.
 
 This covers a database that is down, paused or refuses the connection. Missing migrations and incomplete rows still fail the build.
 
@@ -170,6 +170,7 @@ All are server only. `.env.example` describes the formats.
 
 | Variable                                      | Purpose                                                       |
 | --------------------------------------------- | ------------------------------------------------------------- |
+| `USE_STATIC_CONTENT`                          | `true`: show the content of the repository, ignore the rest   |
 | `DATABASE_URL`                                | Connection of the site. Without it, the repository is used    |
 | `DIRECT_URL`                                  | Connection for migrations and content commands                |
 | `DATABASE_CA_CERT`                            | Certificate authority of the database, as PEM text            |
