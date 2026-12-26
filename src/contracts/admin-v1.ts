@@ -16,6 +16,7 @@ export const ERROR_CODES = {
   unsupportedMediaType: "UNSUPPORTED_MEDIA_TYPE",
   cmsDisabled: "CMS_DISABLED",
   authUnavailable: "AUTH_UNAVAILABLE",
+  storageUnavailable: "STORAGE_UNAVAILABLE",
   unexpected: "UNEXPECTED",
 } as const;
 
@@ -26,6 +27,7 @@ export const FIELD_CODES = {
   invalid: "INVALID",
   tooLong: "TOO_LONG",
   unknown: "UNKNOWN",
+  inUse: "IN_USE",
 } as const;
 
 export type FieldCode = (typeof FIELD_CODES)[keyof typeof FIELD_CODES];
@@ -45,6 +47,17 @@ export const CURRENCIES = ["USD", "NIO"] as const;
 const NAME_MAX = 80;
 const DESCRIPTION_MAX = 300;
 const PRODUCTS_MAX = 500;
+const ALT_MAX = 200;
+const TEXT_MAX = 400;
+const GALLERY_MAX = 60;
+
+export const PANEL_THEMES = ["LAVENDER", "PETAL", "MIST", "OUTLINE"] as const;
+/** Photos of the fan of a collection, left to right. */
+export const COLLECTION_PHOTOS_MAX = 3;
+
+/** Largest file that can be uploaded. */
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const PHOTO_TYPES = ["image/jpeg", "image/webp"] as const;
 
 /** One line: no line breaks or other control characters. */
 const line = (max: number) =>
@@ -101,6 +114,94 @@ export const productFilter = z.strictObject({
   status: z.enum(PRODUCT_STATUSES).optional(),
 });
 
+export const uploadCreate = z.strictObject({
+  contentType: z.enum(PHOTO_TYPES),
+});
+
+const alt = z.strictObject({
+  es: line(ALT_MAX).min(1),
+  en: line(ALT_MAX).min(1),
+});
+
+/** Turns an uploaded file into a photo of the site. */
+export const imageCreate = z.strictObject({
+  uploadPath: z.string().regex(/^uploads\/[\da-f-]{36}\.(jpg|webp)$/),
+  alt,
+});
+
+export const imageUpdate = z.strictObject({ alt });
+
+const unique = (ids: string[]) =>
+  new Set(ids.map((item) => item.toLowerCase())).size === ids.length;
+
+const collectionPhotos = z
+  .array(id)
+  .min(1)
+  .max(COLLECTION_PHOTOS_MAX)
+  .refine(unique);
+
+const fullText = (max: number) =>
+  z.strictObject({ es: line(max).min(1), en: line(max).min(1) });
+
+/** Collections have no drafts, so they are always complete. */
+export const categoryCreate = z.strictObject({
+  name: fullText(NAME_MAX),
+  description: fullText(DESCRIPTION_MAX),
+  theme: z.enum(PANEL_THEMES),
+  imageIds: collectionPhotos,
+});
+
+export const categoryUpdate = categoryCreate
+  .partial()
+  .refine((value) => Object.keys(value).length > 0);
+
+/** Every collection, in the wanted order. */
+export const categoryOrder = productOrder;
+
+/** The whole gallery, in order. */
+export const galleryUpdate = z.strictObject({
+  imageIds: z.array(id).min(1).max(GALLERY_MAX).refine(unique),
+});
+
+const profile = z
+  .url({ protocol: /^https$/ })
+  .max(300)
+  .nullable();
+
+const contact = z.strictObject({
+  /** Digits only, with the country code. */
+  whatsappNumber: z
+    .string()
+    .regex(/^\d{8,15}$/)
+    .nullable(),
+  email: z.email().max(200).nullable(),
+  instagramUrl: profile,
+  facebookUrl: profile,
+  tiktokUrl: profile,
+});
+
+const texts = z.strictObject({
+  heroTitle: fullText(NAME_MAX),
+  heroText: fullText(TEXT_MAX),
+  aboutText: fullText(TEXT_MAX),
+});
+
+/** Only what changes. `null` hides a contact channel. */
+export const settingsUpdate = z
+  .strictObject({
+    contact: contact.partial().optional(),
+    texts: texts.partial().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0);
+
+export type CategoryCreate = z.infer<typeof categoryCreate>;
+export type CategoryUpdate = z.infer<typeof categoryUpdate>;
+export type CategoryOrder = z.infer<typeof categoryOrder>;
+export type GalleryUpdate = z.infer<typeof galleryUpdate>;
+export type SettingsUpdate = z.infer<typeof settingsUpdate>;
+export type UploadCreate = z.infer<typeof uploadCreate>;
+export type ImageCreate = z.infer<typeof imageCreate>;
+export type ImageUpdate = z.infer<typeof imageUpdate>;
 export type ProductCreate = z.infer<typeof productCreate>;
 export type ProductUpdate = z.infer<typeof productUpdate>;
 export type ProductOrder = z.infer<typeof productOrder>;
@@ -108,7 +209,13 @@ export type ProductFilter = z.infer<typeof productFilter>;
 
 const localized = z.object({ es: z.string(), en: z.string() });
 
-const imageResponse = z.object({
+/** Send the file to `url` with PUT and the same content type. It works once. */
+export const uploadResponse = z.object({
+  uploadPath: z.string(),
+  url: z.string(),
+});
+
+export const imageResponse = z.object({
   id,
   url: z.string(),
   width: z.number(),
@@ -133,9 +240,23 @@ export const productListResponse = z.object({
   products: z.array(productResponse),
 });
 
-export const categoryListResponse = z.object({
-  categories: z.array(z.object({ id, slug: z.string(), name: localized })),
+export const categoryResponse = z.object({
+  id,
+  slug: z.string(),
+  name: localized,
+  description: localized,
+  theme: z.enum(PANEL_THEMES),
+  images: z.array(imageResponse),
 });
+
+export const categoryListResponse = z.object({
+  categories: z.array(categoryResponse),
+});
+
+/** Photos in order: those of the gallery, or every photo, newest first. */
+export const imageListResponse = z.object({ images: z.array(imageResponse) });
+
+export const settingsResponse = z.object({ contact, texts });
 
 export const configResponse = z.object({
   supabaseUrl: z.string(),
@@ -144,8 +265,13 @@ export const configResponse = z.object({
 
 export const meResponse = z.object({ id });
 
+export type UploadResponse = z.infer<typeof uploadResponse>;
+export type ImageResponse = z.infer<typeof imageResponse>;
 export type ProductResponse = z.infer<typeof productResponse>;
 export type ProductListResponse = z.infer<typeof productListResponse>;
+export type CategoryResponse = z.infer<typeof categoryResponse>;
+export type ImageListResponse = z.infer<typeof imageListResponse>;
+export type SettingsResponse = z.infer<typeof settingsResponse>;
 export type CategoryListResponse = z.infer<typeof categoryListResponse>;
 export type ConfigResponse = z.infer<typeof configResponse>;
 export type MeResponse = z.infer<typeof meResponse>;

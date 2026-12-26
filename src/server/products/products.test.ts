@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { freeSlug, slugify } from "@/server/db/slug";
 import { missingToPublish } from "@/server/products/publish-rules";
-import { freeSlug, slugify } from "@/server/products/slug";
 
 describe("slugs", () => {
   it.each([

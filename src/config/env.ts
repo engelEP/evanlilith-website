@@ -1,6 +1,7 @@
 import "server-only";
 
-import { CONTENT_SOURCES, type ContentSource } from "@/constants";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+
 import { isDatabaseUrl } from "@/lib/database-url";
 import { isLocalHost } from "@/lib/local-host";
 import { parseStorageUrl } from "@/lib/storage-url";
@@ -54,53 +55,38 @@ function readSiteUrl(): string {
   return new URL(url).origin;
 }
 
-function readContentSource(): ContentSource {
-  const value = read("CONTENT_SOURCE") ?? CONTENT_SOURCES.static;
-  const source = Object.values(CONTENT_SOURCES).find((item) => item === value);
-
-  if (source === undefined) {
-    throw new Error(
-      "Invalid environment variable CONTENT_SOURCE: expected static or database.",
-    );
-  }
-
-  return source;
-}
-
-/* The message never holds the value: it has a password. */
-function readDatabaseUrl(source: ContentSource): string | undefined {
-  if (source === CONTENT_SOURCES.static) {
-    return undefined;
-  }
-
-  const value = readValid(
+/**
+ * With a value, the content comes from the database. Without one, from the
+ * repository. The message never holds the value: it has a password.
+ */
+function readDatabaseUrl(): string | undefined {
+  return readValid(
     "DATABASE_URL",
     isDatabaseUrl,
     "a postgresql:// connection string",
   );
-
-  if (value === undefined) {
-    throw new Error(
-      "Missing environment variable DATABASE_URL: it is required when CONTENT_SOURCE is database.",
-    );
-  }
-
-  return value;
 }
 
 export interface CmsSettings {
   /** Origin of the Supabase project, without a trailing slash. */
   supabaseUrl: string;
   supabasePublishableKey: string;
+  /** Full access to the project. Never leaves the server. */
+  supabaseSecretKey: string;
   /** The only user the admin API lets through. */
   adminUserId: string;
 }
 
 /**
  * Settings of the admin API, or nothing when it is not in use. SUPABASE_URL
- * alone does not turn it on: the content commands use it too.
+ * alone does not turn it on: the content commands use it too. Neither does
+ * anything without a database: edits would have no visible effect.
  */
-function readCms(source: ContentSource): CmsSettings | undefined {
+function readCms(databaseUrl: string | undefined): CmsSettings | undefined {
+  if (!databaseUrl) {
+    return undefined;
+  }
+
   const adminUserId = readValid(
     "ADMIN_USER_ID",
     (value) =>
@@ -126,35 +112,43 @@ function readCms(source: ContentSource): CmsSettings | undefined {
     "the https URL of the project",
   );
 
-  if (!adminUserId || !supabasePublishableKey || !supabaseUrl) {
-    throw new Error(
-      "The admin API needs ADMIN_USER_ID, SUPABASE_PUBLISHABLE_KEY and SUPABASE_URL: set all three, or none of the first two.",
-    );
-  }
+  const supabaseSecretKey = readValid(
+    "SUPABASE_SECRET_KEY",
+    (value) => /^sb_secret_[\w-]+$/.test(value),
+    "a secret key (sb_secret_…)",
+  );
 
-  // Edits would have no visible effect on the content of the repository.
-  if (source !== CONTENT_SOURCES.database) {
-    return undefined;
+  if (
+    !adminUserId ||
+    !supabasePublishableKey ||
+    !supabaseUrl ||
+    !supabaseSecretKey ||
+    !read("STORAGE_PUBLIC_URL")
+  ) {
+    throw new Error(
+      "The admin API needs ADMIN_USER_ID, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY and STORAGE_PUBLIC_URL: set them all, or leave out the first two.",
+    );
   }
 
   return {
     supabaseUrl: new URL(supabaseUrl).origin,
     supabasePublishableKey,
+    supabaseSecretKey,
     adminUserId,
   };
 }
 
-const contentSource = readContentSource();
+const databaseUrl = readDatabaseUrl();
 const storagePublicUrl = read("STORAGE_PUBLIC_URL");
 
 export const env = {
-  contentSource,
-  databaseUrl: readDatabaseUrl(contentSource),
+  isBuild: read("NEXT_PHASE") === PHASE_PRODUCTION_BUILD,
+  databaseUrl,
   databaseCaCert: read("DATABASE_CA_CERT"),
   storagePublicUrl: storagePublicUrl && parseStorageUrl(storagePublicUrl),
   // Written literally: `next.config.ts` inlines it at build time.
   contentCacheVersion: process.env.CONTENT_CACHE_VERSION ?? "",
-  cms: readCms(contentSource),
+  cms: readCms(databaseUrl),
   siteUrl: readSiteUrl(),
   whatsappNumber: readValid(
     "WHATSAPP_NUMBER",

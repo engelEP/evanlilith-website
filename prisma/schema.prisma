@@ -89,3 +89,20 @@ model GalleryItem {
   position Int
   image    Image  @relation(fields: [imageId], references: [id], onDelete: Restrict)
 }
+
+/// One row at most. Without it, the site uses its variables and dictionaries.
+model SiteSettings {
+  id             Int      @id
+  whatsappNumber String?
+  contactEmail   String?
+  instagramUrl   String?
+  facebookUrl    String?
+  tiktokUrl      String?
+  heroTitleEs    String
+  heroTitleEn    String
+  heroTextEs     String
+  heroTextEn     String
+  aboutTextEs    String
+  aboutTextEn    String
+  updatedAt      DateTime @updatedAt
+}

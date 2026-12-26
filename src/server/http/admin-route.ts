@@ -10,6 +10,9 @@ import { ApiError } from "@/server/http/api-error";
 
 const BODY_MAX_BYTES = 64 * 1024;
 
+/** Methods whose input is the query, as they have no body. */
+const QUERY_METHODS = ["GET", "DELETE"];
+
 /** For endpoints that take nothing. */
 export const NO_INPUT = z.strictObject({});
 
@@ -29,7 +32,7 @@ interface HandlerInput<Body> {
 interface RouteOptions<Body> {
   /** Answers without a session. Only for what anybody may read. */
   isPublic?: true;
-  /** What the request must carry: the body, or the query of a GET. */
+  /** What the request must carry: the body, or the query without one. */
   input: z.ZodType<Body>;
   status?: number;
   handle: (input: HandlerInput<Body>) => Promise<object> | object;
@@ -147,10 +150,9 @@ export function adminRoute<Body>({
         throw new ApiError(ERROR_CODES.notFound, "Not found.");
       }
 
-      const raw =
-        request.method === "GET"
-          ? Object.fromEntries(new URL(request.url).searchParams)
-          : await readJson(request);
+      const raw = QUERY_METHODS.includes(request.method)
+        ? Object.fromEntries(new URL(request.url).searchParams)
+        : await readJson(request);
 
       return respond(
         await handle({ body: validate(input, raw), id, request, cms }),

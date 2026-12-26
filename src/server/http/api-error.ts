@@ -18,6 +18,7 @@ const STATUS: Record<ErrorCode, number> = {
   [ERROR_CODES.unexpected]: 500,
   [ERROR_CODES.cmsDisabled]: 503,
   [ERROR_CODES.authUnavailable]: 503,
+  [ERROR_CODES.storageUnavailable]: 503,
 };
 
 /** An answer the client is meant to see. Its message must hold no secrets. */
