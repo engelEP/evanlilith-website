@@ -120,7 +120,14 @@ Then use two projects, `dev` (also for Vercel previews) and `prod`. For each one
    | `DATABASE_CA_CERT`   | The same certificate                                                     |
    | `STORAGE_PUBLIC_URL` | `https://<ref>.supabase.co/storage/v1/object/public/site-images`         |
 
-If the database cannot be read, the build fails instead of showing old content, and Vercel keeps the previous deployment online. To go back to the content of the repository, set `CONTENT_SOURCE=static` and redeploy.
+#### If the database does not answer
+
+- **Published pages** stay as they are: visitors do not use the database.
+- **A new deployment** fails, and Vercel keeps the previous one online.
+- With `CONTENT_FALLBACK=static`, that deployment succeeds with the content of the repository instead. The site looks for the database about once a minute, when it has visitors, and changes to its content by itself. Until then it can show older texts and prices, or designs that were retired.
+- To stay on the content of the repository, set `CONTENT_SOURCE=static` and redeploy.
+
+The fallback covers a database that is down, paused or refuses the connection. Missing migrations and incomplete rows still fail the build.
 
 ### Turn on the admin API
 
@@ -164,6 +171,7 @@ All are server only. `.env.example` describes the formats.
 | Variable                                      | Purpose                                                       |
 | --------------------------------------------- | ------------------------------------------------------------- |
 | `CONTENT_SOURCE`                              | `static` (default) or `database`                              |
+| `CONTENT_FALLBACK`                            | `static`: build without a database if it does not answer      |
 | `DATABASE_URL`                                | Connection of the site, required with `database`              |
 | `DIRECT_URL`                                  | Connection for migrations and content commands                |
 | `DATABASE_CA_CERT`                            | Certificate authority of the database, as PEM text            |

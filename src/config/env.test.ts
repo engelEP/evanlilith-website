@@ -12,6 +12,7 @@ const VARIABLES = [
   "FACEBOOK_URL",
   "TIKTOK_URL",
   "CONTENT_SOURCE",
+  "CONTENT_FALLBACK",
   "DATABASE_URL",
   "DATABASE_CA_CERT",
   "STORAGE_PUBLIC_URL",
@@ -99,6 +100,7 @@ describe("env", () => {
 
   it.each([
     ["CONTENT_SOURCE", "cms"],
+    ["CONTENT_FALLBACK", "yes"],
     ["STORAGE_PUBLIC_URL", "http://cdn.example.com"],
   ])("rejects an invalid %s", async (name, value) => {
     vi.stubEnv(name, value);

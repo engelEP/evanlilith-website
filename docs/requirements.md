@@ -103,6 +103,7 @@ All variables are server only, and optional unless said. An invalid value fails 
 | Variable | Format |
 |---|---|
 | `CONTENT_SOURCE` | `static` (default) or `database` |
+| `CONTENT_FALLBACK` | `static`, or unset |
 | `DATABASE_URL` | `postgresql://` connection string, required with `database` |
 | `DATABASE_CA_CERT` | PEM text of the certificate authority of the database |
 | `STORAGE_PUBLIC_URL` | `https` base address of the photos in the database. Without it, `/images` |

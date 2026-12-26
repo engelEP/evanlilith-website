@@ -1,5 +1,7 @@
 import "server-only";
 
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+
 import { CONTENT_SOURCES, type ContentSource } from "@/constants";
 import { isDatabaseUrl } from "@/lib/database-url";
 import { isLocalHost } from "@/lib/local-host";
@@ -65,6 +67,17 @@ function readContentSource(): ContentSource {
   }
 
   return source;
+}
+
+/** Whether a build may use the content of the repository without a database. */
+function readContentFallback(): boolean {
+  return (
+    readValid(
+      "CONTENT_FALLBACK",
+      (value) => value === CONTENT_SOURCES.static,
+      "static, or nothing",
+    ) !== undefined
+  );
 }
 
 /* The message never holds the value: it has a password. */
@@ -164,6 +177,8 @@ const storagePublicUrl = read("STORAGE_PUBLIC_URL");
 
 export const env = {
   contentSource,
+  contentFallback: readContentFallback(),
+  isBuild: read("NEXT_PHASE") === PHASE_PRODUCTION_BUILD,
   databaseUrl: readDatabaseUrl(contentSource),
   databaseCaCert: read("DATABASE_CA_CERT"),
   storagePublicUrl: storagePublicUrl && parseStorageUrl(storagePublicUrl),

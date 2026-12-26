@@ -81,7 +81,8 @@ src/
 
 ## Content and database
 
-- `CONTENT_SOURCE` is `static` (default) or `database`. With `database`, a failed read or a published row with missing data fails the build: never fall back in silence.
+- `CONTENT_SOURCE` is `static` (default) or `database`. With `database`, a failed read or a published row with missing data fails the build.
+- `CONTENT_FALLBACK=static` lets a **build** use the repository when the database does not answer, with a warning. It never applies to a published page, which keeps its last good version.
 - Pages stay static. Database reads are cached with a tag per type (`CONTENT_TAGS`), with a new cache key in every build.
 - Every schema change is a migration made with `db:migrate:dev` and committed. Never edit an applied migration, edit the schema in a dashboard, or use `db push` on a shared database.
 - Migrations are plain Postgres: no Supabase `auth` or `storage` schemas, extensions or policies.

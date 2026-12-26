@@ -255,7 +255,8 @@ Drawing it again means that what is published is always a real picture and never
 
 The accessors in `src/data/` keep their role: components do not learn where content comes from. They become `async`, read through Prisma and return the types that exist today, so only `src/app/` has to await them.
 
-- `CONTENT_SOURCE` chooses where content comes from: `static`, the content in the repository, or `database`. It is explicit: with `database`, a missing or unreachable database fails the build and never falls back in silence.
+- `CONTENT_SOURCE` chooses where content comes from: `static`, the content in the repository, or `database`. It is explicit: with `database`, an unreachable database fails the build.
+- `CONTENT_FALLBACK=static` is optional. With it, a build that cannot reach the database uses the content of the repository, warns, and looks for the database every minute until it answers. It never replaces a published page: the last good version is newer than the repository. Wrong data and missing migrations still fail.
 - `static` is the default. It lets the project build without a database, on a new computer or while Supabase is unavailable, and it is also what the seed loads.
 - Reads are cached with a tag per content type: `products`, `categories`, `gallery`, `settings`. The cache key includes a value that is new in every build, because Next.js keeps these entries across builds and deployments.
 - After a successful write, the API calls `revalidateTag(tag, "max")` and then requests `/` and `/en` of the same deployment, so that the refresh is already done when the next visitor arrives.
@@ -296,6 +297,7 @@ Two Supabase projects, `dev` and `prod`. Vercel previews use `dev`, so a pull re
 | Variable | Used by | Secret |
 |---|---|---|
 | `CONTENT_SOURCE` | Site: `static` or `database` | No |
+| `CONTENT_FALLBACK` | Site: `static`, to build without a database that does not answer | No |
 | `DATABASE_URL` | Site and API: transaction pooler, port 6543 | Yes |
 | `DIRECT_URL` | Migrations and content commands: session pooler, port 5432 | Yes |
 | `DATABASE_CA_CERT` | Every remote connection: Supabase signs its certificates with its own authority | No |

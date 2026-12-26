@@ -14,6 +14,7 @@ import {
   toProductRecord,
   toSettingsRecord,
 } from "@/data/rows";
+import { DatabaseUnavailableError, isSchemaError } from "@/data/unavailable";
 import { describeDatabaseUrl, redactError } from "@/lib/database-url";
 import { getDb } from "@/server/db/client";
 
@@ -24,10 +25,12 @@ async function query<T>(content: string, run: () => Promise<T>): Promise<T> {
     const url = env.databaseUrl ?? "";
     const { host, database } = describeDatabaseUrl(url);
 
+    const message = `Could not read the ${content} from database "${database}" at ${host}: ${redactError(error, url)}`;
+
     // No `cause`: it would be printed as it is.
-    throw new Error(
-      `Could not read the ${content} from database "${database}" at ${host}: ${redactError(error, url)}`,
-    );
+    throw isSchemaError(error)
+      ? new Error(message)
+      : new DatabaseUnavailableError(message);
   }
 }
 
