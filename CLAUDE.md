@@ -1,12 +1,12 @@
 # EvanLilith Press On Nails: project guide
 
-Commercial landing page for a press-on nail business. Frontend only: no database, no API, no authentication, no cart. Requirements and component contracts live in [docs/requirements.md](docs/requirements.md).
+Commercial landing page for a press-on nail business. Static public pages, with content from the repository or from Postgres. No API, no authentication yet, and no cart. Requirements and component contracts live in [docs/requirements.md](docs/requirements.md); the CMS being built is in [docs/cms-design.md](docs/cms-design.md).
 
 ## Language
 
 - Code, identifiers, comments, commits and documentation are written in **English**.
 - Page copy is **Spanish by default** (`/`) with an **English** version (`/en`).
-- Never hardcode visible copy or `alt`/`aria-label` text in a component. Interface copy belongs in `src/i18n/dictionaries/`; product, category and gallery copy belongs in `src/data/`. Every text must exist in both locales.
+- Never hardcode visible copy or `alt`/`aria-label` text in a component. Interface copy belongs in `src/i18n/dictionaries/`; product, category and gallery copy belongs in `src/data/content.ts` and in the database. Every text must exist in both locales.
 
 ## Commands
 
@@ -17,11 +17,19 @@ pnpm format          # Prettier, write
 pnpm format:check    # Prettier, check only
 pnpm typecheck       # tsc --noEmit
 pnpm test            # Vitest
+pnpm test:db         # tests against a local Postgres
 pnpm build           # production build
-pnpm validate        # every check below, same as ./pre-push.sh
+pnpm validate        # every check, same as ./pre-push.sh
+pnpm db:local          # local Postgres in .local-db, until Ctrl+C
+pnpm db:migrate:dev    # create a migration after editing schema.prisma
+pnpm db:migrate        # apply migrations (DIRECT_URL)
+pnpm db:seed           # repository content into an empty database
+pnpm check:migrations  # migrations and schema.prisma agree
+pnpm content:export    # backup: JSON and photos, in exports/
+pnpm content:import    # that backup into an empty database
 ```
 
-`pnpm validate` must pass before a change is considered done. It runs `pre-push.sh`: Prettier, ESLint, TypeScript, tests and build. The versioned hook in `.githooks/pre-push` runs the same script on every push; `pnpm install` enables it. Do not skip it with `--no-verify`. Add new checks to `pre-push.sh`, never to the hook.
+`pnpm validate` must pass before a change is considered done. It runs `pre-push.sh`: Prettier, ESLint, TypeScript, tests, migrations, database tests and build. The versioned hook in `.githooks/pre-push` runs the same script on every push; `pnpm install` enables it. Do not skip it with `--no-verify`. Add new checks to `pre-push.sh`, never to the hook.
 
 Node.js 26 is pinned in `.nvmrc`, `.node-version` and `engines`. Change the three together.
 
@@ -29,12 +37,13 @@ pnpm is the package manager, pinned in `packageManager`. Commit `pnpm-lock.yaml`
 
 ## Tests
 
-- Vitest, in `*.test.ts` files next to the code they cover.
+- Vitest, in `*.test.ts` files next to the code they cover. Tests that need Postgres live in `tests/db/` and start their own from `node_modules`.
 - Cover logic and content rules: helpers, environment validation, data integrity, placeholders in both languages. Do not test markup or styling.
 
 ## Stack constraints
 
 - Next.js (App Router), React, strict TypeScript, Tailwind CSS 4, shadcn/ui, Lucide React, Embla Carousel.
+- Prisma 7 with `@prisma/adapter-pg`, all three packages pinned to the same version. No Supabase SDK.
 - TypeScript stays below 6.1 and ESLint on 9.x until `eslint-config-next` and its plugins support newer majors. Check peer dependencies before upgrading.
 - Do not set `output: "export"`: server features must stay available.
 - Add a dependency only when the platform, Next.js or an installed package cannot reasonably do the job.
@@ -42,6 +51,9 @@ pnpm is the package manager, pinned in `packageManager`. Commit `pnpm-lock.yaml`
 ## Architecture
 
 ```text
+prisma/            schema, migrations and seed
+scripts/           database and content commands
+tests/db/          tests against a real Postgres
 src/
   app/[locale]/    routes, root layout, metadata
   components/
@@ -52,15 +64,27 @@ src/
     products/      product components
   config/          site, navigation and server environment
   constants/       shared identifiers
-  data/            static content and its accessors
+  data/            content and its accessors, from the repository or the database
+  generated/       Prisma client, not versioned
   i18n/            locales and dictionaries
   lib/             pure helpers
+  server/          server only: database client, photo storage, export and import
   types/           domain contracts
 ```
 
-- Dependencies point one way: `app` → `components` → `lib` / `types`. Only files in `app/` import from `data/` or read the environment; components receive everything through props.
-- `data/` accessors (`getFeaturedProducts(locale)`) are the seam for a future API. Do not expose the raw arrays.
+- Dependencies point one way: `app` → `components` → `lib` / `types`. `app/` imports from `data/`, and so does the seed in `server/content/`. Only `app/`, `data/` and `server/` use `config/env.ts`; components receive everything through props.
+- Only `data/` and `server/` import Prisma or the generated client. Domain types in `types/` know nothing about it.
+- `data/` accessors (`getFeaturedProducts(locale)`) hide where content comes from. Do not use the records of `data/content.ts` elsewhere, except to seed.
 - Do not create empty folders, unused abstractions or placeholder services.
+
+## Content and database
+
+- `CONTENT_SOURCE` is `static` (default) or `database`. With `database`, a failed read or a published row with missing data fails the build: never fall back in silence.
+- Pages stay static. Database reads are cached with a tag per type (`CONTENT_TAGS`), with a new cache key in every build.
+- Every schema change is a migration made with `db:migrate:dev` and committed. Never edit an applied migration, edit the schema in a dashboard, or use `db push` on a shared database.
+- Migrations are plain Postgres: no Supabase `auth` or `storage` schemas, extensions or policies.
+- The database stores photo paths, never URLs. Only `server/storage/` knows Supabase.
+- A change to the tables also changes `server/content/` (export format, import and seed). Bump the export version if old exports stop loading.
 
 ## Next.js practices
 
@@ -114,7 +138,8 @@ Installed per project in `.claude/skills/`. Read [DESIGN.md](DESIGN.md) first: i
 ## Environment variables and secrets
 
 - Variables are **server only**. Never use the `NEXT_PUBLIC_` prefix.
-- `src/config/env.ts` is the only file that reads `process.env`. It imports `server-only` and validates each value.
+- In `src/`, only `config/env.ts` reads `process.env`. It imports `server-only` and validates each value. `next.config.ts`, `prisma.config.ts`, the seed and `scripts/` read it too, as they run outside the site.
+- Never print a connection string or a key, also in errors.
 - Anything rendered into the page becomes public, including contact links. Never render a secret or pass one to a client component.
 - Never commit secrets or `.env*` files. The exception is `.env.example`, which lists names without real values. Set production values in Vercel.
 - If a secret is ever committed, rotate it. Deleting it from the history is not enough.
@@ -128,6 +153,7 @@ Installed per project in `.claude/skills/`. Read [DESIGN.md](DESIGN.md) first: i
   git switch -c feat/short-description
   ```
 
+- Work split in dependent phases, such as the CMS, is a stack: each branch starts from the previous one, and its pull request targets that branch. Merge from the bottom up. Push the stack only when all of it is ready, because every pushed branch uses a Vercel deployment.
 - Branch prefixes: `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`.
 - Use Conventional Commits, in English, with one logical change per commit.
 - Run `pnpm validate` and review the diff before committing. Merge through a pull request.

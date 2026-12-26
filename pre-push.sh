@@ -68,6 +68,8 @@ run "Prettier" pnpm --silent format:check
 run "ESLint" pnpm --silent lint
 run "TypeScript" pnpm --silent typecheck
 run "Tests" pnpm --silent test
+run "Migrations" pnpm --silent check:migrations
+run "Database tests" pnpm --silent test:db
 run "Build" pnpm --silent build
 
 printf '\n✓ All checks passed in %ss.\n' "$SECONDS"

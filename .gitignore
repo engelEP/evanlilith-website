@@ -36,3 +36,8 @@ Thumbs.db
 .taste-skill/
 .impeccable/*
 !.impeccable/config.json
+
+# Generated Prisma client, local database and content exports
+src/generated/
+.local-db/
+exports/

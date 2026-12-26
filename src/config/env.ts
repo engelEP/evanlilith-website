@@ -1,5 +1,9 @@
 import "server-only";
 
+import { CONTENT_SOURCES, type ContentSource } from "@/constants";
+import { isDatabaseUrl } from "@/lib/database-url";
+import { parseStorageUrl } from "@/lib/storage-url";
+
 const LOCAL_SITE_URL = "http://localhost:3000";
 
 /** Returns the trimmed value, treating an empty string as unset. */
@@ -49,7 +53,50 @@ function readSiteUrl(): string {
   return new URL(url).origin;
 }
 
+function readContentSource(): ContentSource {
+  const value = read("CONTENT_SOURCE") ?? CONTENT_SOURCES.static;
+  const source = Object.values(CONTENT_SOURCES).find((item) => item === value);
+
+  if (source === undefined) {
+    throw new Error(
+      "Invalid environment variable CONTENT_SOURCE: expected static or database.",
+    );
+  }
+
+  return source;
+}
+
+/* The message never holds the value: it has a password. */
+function readDatabaseUrl(source: ContentSource): string | undefined {
+  if (source === CONTENT_SOURCES.static) {
+    return undefined;
+  }
+
+  const value = readValid(
+    "DATABASE_URL",
+    isDatabaseUrl,
+    "a postgresql:// connection string",
+  );
+
+  if (value === undefined) {
+    throw new Error(
+      "Missing environment variable DATABASE_URL: it is required when CONTENT_SOURCE is database.",
+    );
+  }
+
+  return value;
+}
+
+const contentSource = readContentSource();
+const storagePublicUrl = read("STORAGE_PUBLIC_URL");
+
 export const env = {
+  contentSource,
+  databaseUrl: readDatabaseUrl(contentSource),
+  databaseCaCert: read("DATABASE_CA_CERT"),
+  storagePublicUrl: storagePublicUrl && parseStorageUrl(storagePublicUrl),
+  // Written literally: `next.config.ts` inlines it at build time.
+  contentCacheVersion: process.env.CONTENT_CACHE_VERSION ?? "",
   siteUrl: readSiteUrl(),
   whatsappNumber: readValid(
     "WHATSAPP_NUMBER",

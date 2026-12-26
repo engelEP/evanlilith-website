@@ -1,4 +1,6 @@
-import type { CategoryId, ContactChannelId } from "@/constants";
+import type { ContactChannelId, PanelTheme } from "@/constants";
+
+export type { PanelTheme };
 
 export interface ImageAsset {
   src: string;
@@ -17,7 +19,8 @@ export interface Product {
   name: string;
   description: string;
   image: ImageAsset;
-  category: CategoryId;
+  /** Id of its category. */
+  category: string;
   featured: boolean;
   price?: Price;
 }
@@ -30,9 +33,10 @@ export interface ProductListing {
 }
 
 export interface Category {
-  id: CategoryId;
+  id: string;
   name: string;
   description: string;
+  theme: PanelTheme;
   images: ImageAsset[];
 }
 

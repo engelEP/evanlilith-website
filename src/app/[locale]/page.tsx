@@ -28,20 +28,21 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   const dictionary = getDictionary(locale);
   const channels = buildContactChannels(env);
-  const categories = getCategories(locale);
-  const productItems: ProductListing[] = getFeaturedProducts(locale).map(
-    (product) => ({
-      product,
-      collectionName: categories.find(({ id }) => id === product.category)
-        ?.name,
-      inquiryHref: buildProductInquiryHref(
-        env.whatsappNumber,
-        formatTemplate(dictionary.products.inquiryMessage, {
-          name: product.name,
-        }),
-      ),
-    }),
-  );
+  const [products, categories, gallery] = await Promise.all([
+    getFeaturedProducts(locale),
+    getCategories(locale),
+    getGalleryItems(locale),
+  ]);
+  const productItems: ProductListing[] = products.map((product) => ({
+    product,
+    collectionName: categories.find(({ id }) => id === product.category)?.name,
+    inquiryHref: buildProductInquiryHref(
+      env.whatsappNumber,
+      formatTemplate(dictionary.products.inquiryMessage, {
+        name: product.name,
+      }),
+    ),
+  }));
 
   return (
     <>
@@ -54,10 +55,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           items={productItems}
         />
         <CollectionsSection dictionary={dictionary} categories={categories} />
-        <GallerySection
-          dictionary={dictionary}
-          items={getGalleryItems(locale)}
-        />
+        <GallerySection dictionary={dictionary} items={gallery} />
         <AboutSection
           dictionary={dictionary.about}
           image={getProcessImage(locale)}

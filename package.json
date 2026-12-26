@@ -8,17 +8,28 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate --no-hints && next build",
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "prisma generate --no-hints && next typegen && tsc --noEmit",
     "validate": "bash ./pre-push.sh",
     "test": "vitest run",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "postinstall": "prisma generate --no-hints",
+    "test:db": "vitest run --config vitest.db.config.mts",
+    "db:local": "tsx scripts/db-local.ts",
+    "db:migrate": "tsx --conditions=react-server scripts/db-migrate.ts deploy",
+    "db:migrate:dev": "tsx --conditions=react-server scripts/db-migrate.ts dev",
+    "db:seed": "tsx --conditions=react-server prisma/seed.ts",
+    "check:migrations": "tsx scripts/check-migrations.ts",
+    "content:export": "tsx --conditions=react-server scripts/content-export.ts",
+    "content:import": "tsx --conditions=react-server scripts/content-import.ts"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "embla-carousel-react": "^8.6.0",
@@ -27,20 +38,34 @@
     "radix-ui": "^1.10.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4.3.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "embedded-postgres": "17.12.0-beta.19",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "eslint-config-prettier": "^10.2.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "prisma": "7.10.1",
     "tailwindcss": "^4.3.3",
+    "tsx": "4.23.16",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines"
+    ],
+    "ignoredBuiltDependencies": [
+      "@embedded-postgres/linux-x64",
+      "esbuild",
+      "prisma"
+    ]
   }
 }

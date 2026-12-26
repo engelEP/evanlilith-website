@@ -9,6 +9,11 @@ const envAccessRestriction = {
   message: "Read environment variables only in src/config/env.ts.",
 };
 
+const databaseImportRestriction = {
+  group: ["@prisma/*", "@/generated/**"],
+  message: "Only src/server and src/data use the database.",
+};
+
 /* A later `no-restricted-imports` replaces an earlier one, so they share this. */
 const relativeImportRestriction = {
   regex: "^\\.(?!.*\\.css$)",
@@ -49,11 +54,27 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/config/env.ts"],
+    // Each of these runs outside the code of the site, or is where it reads it.
+    files: [
+      "src/config/env.ts",
+      "next.config.ts",
+      "prisma.config.ts",
+      "prisma/seed.ts",
+      "scripts/**/*.ts",
+    ],
     rules: { "no-restricted-properties": "off" },
   },
   {
     files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [relativeImportRestriction, databaseImportRestriction] },
+      ],
+    },
+  },
+  {
+    files: ["src/{data,server}/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -74,6 +95,11 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             relativeImportRestriction,
+            databaseImportRestriction,
+            {
+              group: ["@/server", "@/server/**"],
+              message: "Server code is used from app/ and data/.",
+            },
             {
               group: ["@/data", "@/data/**"],
               message: "Content is passed down from app/.",
@@ -88,7 +114,15 @@ const eslintConfig = defineConfig([
     },
   },
   prettier,
-  globalIgnores([".claude/**", ".next/**", "out/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".claude/**",
+    ".next/**",
+    ".local-db/**",
+    "exports/**",
+    "out/**",
+    "next-env.d.ts",
+    "src/generated/**",
+  ]),
 ]);
 
 export default eslintConfig;

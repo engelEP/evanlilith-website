@@ -9,3 +9,8 @@ docs/
 .claude/
 skills-lock.json
 DESIGN.md
+
+# Generated or local
+src/generated/
+.local-db/
+exports/

@@ -11,6 +11,10 @@ const VARIABLES = [
   "INSTAGRAM_URL",
   "FACEBOOK_URL",
   "TIKTOK_URL",
+  "CONTENT_SOURCE",
+  "DATABASE_URL",
+  "DATABASE_CA_CERT",
+  "STORAGE_PUBLIC_URL",
 ];
 
 async function loadEnv() {
@@ -49,6 +53,49 @@ describe("env", () => {
     ["WHATSAPP_NUMBER", "+1 000"],
     ["CONTACT_EMAIL", "hello"],
     ["INSTAGRAM_URL", "http://example.com"],
+  ])("rejects an invalid %s", async (name, value) => {
+    vi.stubEnv(name, value);
+
+    await expect(loadEnv()).rejects.toThrow(name);
+  });
+
+  it("reads the content from the repository by default", async () => {
+    vi.stubEnv("DATABASE_URL", "not used");
+
+    const env = await loadEnv();
+
+    expect(env.contentSource).toBe("static");
+    expect(env.databaseUrl).toBeUndefined();
+  });
+
+  it("reads a database source and its photo address", async () => {
+    vi.stubEnv("CONTENT_SOURCE", "database");
+    vi.stubEnv("DATABASE_URL", "postgresql://user:pass@localhost:6543/site");
+    vi.stubEnv("STORAGE_PUBLIC_URL", "https://cdn.example.com/photos/");
+
+    const env = await loadEnv();
+
+    expect(env.databaseUrl).toContain("localhost:6543");
+    expect(env.storagePublicUrl).toBe("https://cdn.example.com/photos");
+  });
+
+  it("requires DATABASE_URL with a database source", async () => {
+    vi.stubEnv("CONTENT_SOURCE", "database");
+
+    await expect(loadEnv()).rejects.toThrow("DATABASE_URL");
+  });
+
+  it("never repeats a connection string in an error", async () => {
+    vi.stubEnv("CONTENT_SOURCE", "database");
+    vi.stubEnv("DATABASE_URL", "mysql://user:hunter2@host/site");
+
+    await expect(loadEnv()).rejects.toThrow("DATABASE_URL");
+    await expect(loadEnv()).rejects.not.toThrow("hunter2");
+  });
+
+  it.each([
+    ["CONTENT_SOURCE", "cms"],
+    ["STORAGE_PUBLIC_URL", "http://cdn.example.com"],
   ])("rejects an invalid %s", async (name, value) => {
     vi.stubEnv(name, value);
 

@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 import { defaultLocale, localePath } from "./src/i18n/config";
+import { storageRemotePattern } from "./src/lib/storage-url";
 
 /**
  * Everything is served from this origin. Inline scripts stay allowed because
@@ -43,7 +44,19 @@ function securityHeaders(isDevelopment: boolean) {
   ];
 }
 
+/*
+ * Next.js keeps cached database reads across builds. This value, shared by the
+ * processes of one build, makes every build and deployment read again.
+ */
+process.env.CONTENT_CACHE_VERSION ??= Date.now().toString(36);
+
+const storageUrl = process.env.STORAGE_PUBLIC_URL?.trim();
+
 const nextConfig = (phase: string): NextConfig => ({
+  env: { CONTENT_CACHE_VERSION: process.env.CONTENT_CACHE_VERSION },
+  images: {
+    remotePatterns: storageUrl ? [storageRemotePattern(storageUrl)] : [],
+  },
   poweredByHeader: false,
   // CLAUDE.md is maintained by hand, so `next dev` must not generate agent files.
   agentRules: false,

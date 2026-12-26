@@ -1,10 +1,11 @@
 # EvanLilith Press On Nails
 
-Landing page for a press-on nail business, in Spanish (`/`) and English (`/en`). Built with Next.js, React, TypeScript, Tailwind CSS and shadcn/ui. It has no backend: content lives in typed files.
+Landing page for a press-on nail business, in Spanish (`/`) and English (`/en`). Built with Next.js, React, TypeScript, Tailwind CSS and shadcn/ui. Pages are static. Content comes from typed files in the repository or from a Postgres database.
 
 - Project practices: [CLAUDE.md](CLAUDE.md)
 - Requirements and contracts: [docs/requirements.md](docs/requirements.md)
 - Visual direction and motion: [DESIGN.md](DESIGN.md)
+- CMS design, in progress: [docs/cms-design.md](docs/cms-design.md)
 
 ## Run locally
 
@@ -17,7 +18,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Open http://localhost:3000. Every variable is optional.
+Open http://localhost:3000. Every variable is optional: without them the content of the repository is shown. `pnpm install` also generates the Prisma client.
 
 ## Scripts
 
@@ -29,11 +30,19 @@ Open http://localhost:3000. Every variable is optional.
 | `pnpm format` / `pnpm format:check` | Prettier                            |
 | `pnpm typecheck`                    | TypeScript                          |
 | `pnpm test`                         | Vitest                              |
+| `pnpm test:db`                      | Tests against a local Postgres      |
+| `pnpm check:migrations`             | Migrations match the schema         |
+| `pnpm db:local`                     | Local Postgres until Ctrl+C         |
+| `pnpm db:migrate`                   | Apply migrations                    |
+| `pnpm db:migrate:dev`               | Create a migration                  |
+| `pnpm db:seed`                      | Load the repository content         |
+| `pnpm content:export`               | Back up content and photos          |
+| `pnpm content:import <folder>`      | Restore into an empty database      |
 | `pnpm validate`                     | All checks, same as `./pre-push.sh` |
 
 ## Checks before pushing
 
-`pnpm install` enables a Git hook that runs `pre-push.sh` on every push: Prettier, ESLint, TypeScript, tests and build. A failure stops the push. To run the same checks by hand:
+`pnpm install` enables a Git hook that runs `pre-push.sh` on every push: Prettier, ESLint, TypeScript, tests, migrations, database tests and build. No database is needed: the tests start their own from `node_modules`. A failure stops the push. To run the same checks by hand:
 
 ```bash
 ./pre-push.sh
@@ -43,19 +52,84 @@ If Node.js 26 fails with `libatomic.so.1: cannot open shared object file` on Deb
 
 ## Update content
 
-| What                | Where                                     |
-| ------------------- | ----------------------------------------- |
-| Products, prices    | `src/data/products.ts`                    |
-| Collections         | `src/data/categories.ts`                  |
-| Gallery             | `src/data/gallery.ts`                     |
-| Photos and alt text | `public/images/` and `src/data/images.ts` |
-| Interface copy      | `src/i18n/dictionaries/es.ts` and `en.ts` |
-| Contact channels    | Environment variables                     |
-| Colors, radii       | `src/app/globals.css`                     |
+With `CONTENT_SOURCE=static`, the site shows these files. With `database`, products, collections and the gallery come from the database; the hero photo, the About photo and the logo still come from the repository.
 
-Product photos are currently crops of one group photo, about 264 px wide. Replace them with one photo per design, 4:5 and at least 1000 px wide, and update `width` and `height` in `images.ts`.
+| What                | Where                                      |
+| ------------------- | ------------------------------------------ |
+| Products, prices    | `src/data/content.ts`                      |
+| Collections         | `src/data/content.ts`                      |
+| Gallery             | `src/data/content.ts`                      |
+| Photos and alt text | `public/images/` and `src/data/content.ts` |
+| Interface copy      | `src/i18n/dictionaries/es.ts` and `en.ts`  |
+| Contact channels    | Environment variables                      |
+| Colors, radii       | `src/app/globals.css`                      |
+
+Product photos are currently crops of one group photo, about 264 px wide. Replace them with one photo per design, 4:5 and at least 1000 px wide, and update `width` and `height` in `content.ts`.
 
 To show a price, add `price: { amount: 10, currency: "USD" }` to the product.
+
+## Database
+
+### Try it locally
+
+```bash
+pnpm db:local        # in one terminal; prints DATABASE_URL and DIRECT_URL for .env.local
+pnpm db:migrate
+pnpm db:seed
+CONTENT_SOURCE=database pnpm build
+```
+
+Commands print the database they are about to use, and need `--yes` when it is not on this computer.
+
+### Set up Supabase
+
+First, export the current content. The seed writes rows only, so the photos travel in the export. With the local database of the previous section (skip the seed if you already ran it):
+
+```bash
+pnpm content:export exports/first
+```
+
+Then use two projects, `dev` (also for Vercel previews) and `prod`. For each one:
+
+1. Create the project, in the region closest to the Vercel functions.
+2. Turn the **Data API** off: nothing uses it, and it would expose the tables.
+3. In **Storage**, create the public bucket `site-images`, limited to 5 MB and image types.
+4. Replace these values in `.env.local`:
+
+   | Variable                              | Value                                                                                                                                        |
+   | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `DIRECT_URL`                          | **Connect** > session pooler (port 5432). Write your password in place of `[YOUR-PASSWORD]`, with special characters percent-encoded         |
+   | `DATABASE_CA_CERT`                    | The whole text of the certificate from the database SSL settings, in double quotes. Supabase signs with its own authority, so it is required |
+   | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Project URL and a secret key (`sb_secret_…`) from the API key settings                                                                       |
+
+5. Create the tables and load the content:
+
+   ```bash
+   pnpm db:migrate --yes
+   pnpm content:import exports/first --yes
+   ```
+
+6. In Vercel, set these variables for **Production** with the values of `prod`, and for **Preview** with those of `dev`. Then redeploy.
+
+   | Variable             | Value                                                                    |
+   | -------------------- | ------------------------------------------------------------------------ |
+   | `CONTENT_SOURCE`     | `database`                                                               |
+   | `DATABASE_URL`       | **Connect** > transaction pooler (port 6543), with the password as above |
+   | `DATABASE_CA_CERT`   | The same certificate                                                     |
+   | `STORAGE_PUBLIC_URL` | `https://<ref>.supabase.co/storage/v1/object/public/site-images`         |
+
+If the database cannot be read, the build fails instead of showing old content, and Vercel keeps the previous deployment online. To go back to the content of the repository, set `CONTENT_SOURCE=static` and redeploy.
+
+### Back up
+
+`pnpm content:export` writes `exports/<date>/` with `content.json` and the photos, from the database in `DIRECT_URL` and the bucket (or `public/images` without `SUPABASE_*`). Run it weekly and before every production migration, and keep the result outside this public repository.
+
+### Move to another database
+
+1. Create an empty Postgres at any provider and set `DIRECT_URL`. Set or clear `DATABASE_CA_CERT`. Set `SUPABASE_*` to the new bucket, or leave them unset to write the photos to `public/images`, and commit them.
+2. `pnpm db:migrate --yes`
+3. `pnpm content:import exports/<date> --yes`
+4. Update `DATABASE_URL`, `DATABASE_CA_CERT` and `STORAGE_PUBLIC_URL` in Vercel and redeploy.
 
 ## Environment variables
 
@@ -63,6 +137,12 @@ All are server only. `.env.example` describes the formats.
 
 | Variable                                      | Purpose                                                       |
 | --------------------------------------------- | ------------------------------------------------------------- |
+| `CONTENT_SOURCE`                              | `static` (default) or `database`                              |
+| `DATABASE_URL`                                | Connection of the site, required with `database`              |
+| `DIRECT_URL`                                  | Connection for migrations and content commands                |
+| `DATABASE_CA_CERT`                            | Certificate authority of the database, as PEM text            |
+| `STORAGE_PUBLIC_URL`                          | Base address of the photos. Without it, `/images`             |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`         | Bucket used by export and import                              |
 | `SITE_URL`                                    | Canonical URL. On Vercel it defaults to the production domain |
 | `WHATSAPP_NUMBER`                             | Contact and product inquiries                                 |
 | `CONTACT_EMAIL`                               | Contact                                                       |

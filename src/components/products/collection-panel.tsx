@@ -1,18 +1,13 @@
 import { NailFan } from "@/components/products/nail-fan";
-import {
-  CATEGORY_IDS,
-  type CategoryId,
-  SLIDE_MEDIA_ATTRIBUTE,
-} from "@/constants";
+import { PANEL_THEMES, SLIDE_MEDIA_ATTRIBUTE } from "@/constants";
 import { cn } from "@/lib/utils";
-import type { Category } from "@/types";
+import type { Category, PanelTheme } from "@/types";
 
-/* Neighbors differ, also between the last and the first panel of the loop. */
-const PANEL_GROUNDS: Record<CategoryId, string> = {
-  [CATEGORY_IDS.raisedFlowers]: "bg-brand",
-  [CATEGORY_IDS.paintedFlowers]: "bg-accent",
-  [CATEGORY_IDS.landscapes]: "bg-secondary",
-  [CATEGORY_IDS.butterflies]: "border-foreground bg-background",
+const PANEL_GROUNDS: Record<PanelTheme, string> = {
+  [PANEL_THEMES.lavender]: "bg-brand",
+  [PANEL_THEMES.petal]: "bg-accent",
+  [PANEL_THEMES.mist]: "bg-secondary",
+  [PANEL_THEMES.outline]: "border-foreground bg-background",
 };
 
 /** Informative only: categories have no destination, so no link affordance. */
@@ -21,7 +16,7 @@ export function CollectionPanel({ category }: { category: Category }) {
     <article
       className={cn(
         "group/panel flex h-full flex-col-reverse justify-end gap-6 overflow-hidden rounded-card border-2 border-transparent px-4 py-8 text-foreground sm:px-8 md:grid md:min-h-112 md:grid-cols-[2fr_3fr] md:items-center md:p-10 lg:min-h-120 lg:p-14",
-        PANEL_GROUNDS[category.id],
+        PANEL_GROUNDS[category.theme],
       )}
     >
       <div className="md:self-end">
