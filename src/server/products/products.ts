@@ -1,7 +1,5 @@
 import "server-only";
 
-import { env } from "@/config/env";
-import { LOCAL_IMAGE_BASE } from "@/constants";
 import {
   ERROR_CODES,
   FIELD_CODES,
@@ -15,6 +13,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { PublishStatus } from "@/generated/prisma/enums";
 import { getDb } from "@/server/db/client";
 import { ApiError } from "@/server/http/api-error";
+import { toImageResponse } from "@/server/images/image-response";
 import { missingToPublish } from "@/server/products/publish-rules";
 import { freeSlug, slugify } from "@/server/products/slug";
 
@@ -24,7 +23,6 @@ type ProductRow = Prisma.ProductGetPayload<{ include: typeof withImage }>;
 
 function toResponse(row: ProductRow): ProductResponse {
   const { image, priceAmount, priceCurrency } = row;
-  const imageBase = env.storagePublicUrl ?? `${env.siteUrl}${LOCAL_IMAGE_BASE}`;
 
   return {
     id: row.id,
@@ -38,13 +36,7 @@ function toResponse(row: ProductRow): ProductResponse {
     featured: row.featured,
     status: row.status,
     categoryId: row.categoryId,
-    image: image && {
-      id: image.id,
-      url: `${imageBase}/${image.path}`,
-      width: image.width,
-      height: image.height,
-      alt: { es: image.altEs, en: image.altEn },
-    },
+    image: image && toImageResponse(image),
     updatedAt: row.updatedAt.toISOString(),
   };
 }

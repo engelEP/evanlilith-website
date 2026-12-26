@@ -126,7 +126,7 @@ The API at `/api/admin/v1` is off until these variables are set, together with `
 
 1. In **Authentication**, disable new sign-ups and anonymous sign-ins, and make sure the JWT signing keys are asymmetric (ES256 or RS256).
 2. Create the user by hand, with a strong password, and copy its id.
-3. In Vercel, set `ADMIN_USER_ID` to that id, `SUPABASE_URL` to the project URL and `SUPABASE_PUBLISHABLE_KEY` to the publishable key (`sb_publishable_…`), and redeploy.
+3. In Vercel, set `ADMIN_USER_ID` to that id, `SUPABASE_URL` to the project URL, `SUPABASE_PUBLISHABLE_KEY` to the publishable key (`sb_publishable_…`) and `SUPABASE_SECRET_KEY` to a secret key (`sb_secret_…`, marked as sensitive), and redeploy. `STORAGE_PUBLIC_URL` must be set too.
 
 To check it, sign in without leaving the password in the shell history:
 
@@ -167,7 +167,7 @@ All are server only. `.env.example` describes the formats.
 | `DATABASE_CA_CERT`                            | Certificate authority of the database, as PEM text            |
 | `STORAGE_PUBLIC_URL`                          | Base address of the photos. Without it, `/images`             |
 | `SUPABASE_URL`                                | Project of the admin sign-in, and of the photo bucket         |
-| `SUPABASE_SECRET_KEY`                         | Bucket access for export and import                           |
+| `SUPABASE_SECRET_KEY`                         | Bucket access: uploads, export and import. Secret             |
 | `SUPABASE_PUBLISHABLE_KEY`, `ADMIN_USER_ID`   | Turn on the admin API                                         |
 | `SITE_URL`                                    | Canonical URL. On Vercel it defaults to the production domain |
 | `WHATSAPP_NUMBER`                             | Contact and product inquiries                                 |

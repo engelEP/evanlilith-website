@@ -16,6 +16,7 @@ export const ERROR_CODES = {
   unsupportedMediaType: "UNSUPPORTED_MEDIA_TYPE",
   cmsDisabled: "CMS_DISABLED",
   authUnavailable: "AUTH_UNAVAILABLE",
+  storageUnavailable: "STORAGE_UNAVAILABLE",
   unexpected: "UNEXPECTED",
 } as const;
 
@@ -45,6 +46,11 @@ export const CURRENCIES = ["USD", "NIO"] as const;
 const NAME_MAX = 80;
 const DESCRIPTION_MAX = 300;
 const PRODUCTS_MAX = 500;
+const ALT_MAX = 200;
+
+/** Largest file that can be uploaded. */
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const PHOTO_TYPES = ["image/jpeg", "image/webp"] as const;
 
 /** One line: no line breaks or other control characters. */
 const line = (max: number) =>
@@ -101,6 +107,26 @@ export const productFilter = z.strictObject({
   status: z.enum(PRODUCT_STATUSES).optional(),
 });
 
+export const uploadCreate = z.strictObject({
+  contentType: z.enum(PHOTO_TYPES),
+});
+
+const alt = z.strictObject({
+  es: line(ALT_MAX).min(1),
+  en: line(ALT_MAX).min(1),
+});
+
+/** Turns an uploaded file into a photo of the site. */
+export const imageCreate = z.strictObject({
+  uploadPath: z.string().regex(/^uploads\/[\da-f-]{36}\.(jpg|webp)$/),
+  alt,
+});
+
+export const imageUpdate = z.strictObject({ alt });
+
+export type UploadCreate = z.infer<typeof uploadCreate>;
+export type ImageCreate = z.infer<typeof imageCreate>;
+export type ImageUpdate = z.infer<typeof imageUpdate>;
 export type ProductCreate = z.infer<typeof productCreate>;
 export type ProductUpdate = z.infer<typeof productUpdate>;
 export type ProductOrder = z.infer<typeof productOrder>;
@@ -108,7 +134,13 @@ export type ProductFilter = z.infer<typeof productFilter>;
 
 const localized = z.object({ es: z.string(), en: z.string() });
 
-const imageResponse = z.object({
+/** Send the file to `url` with PUT and the same content type. It works once. */
+export const uploadResponse = z.object({
+  uploadPath: z.string(),
+  url: z.string(),
+});
+
+export const imageResponse = z.object({
   id,
   url: z.string(),
   width: z.number(),
@@ -144,6 +176,8 @@ export const configResponse = z.object({
 
 export const meResponse = z.object({ id });
 
+export type UploadResponse = z.infer<typeof uploadResponse>;
+export type ImageResponse = z.infer<typeof imageResponse>;
 export type ProductResponse = z.infer<typeof productResponse>;
 export type ProductListResponse = z.infer<typeof productListResponse>;
 export type CategoryListResponse = z.infer<typeof categoryListResponse>;

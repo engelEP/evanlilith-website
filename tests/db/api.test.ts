@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { readdirSync } from "node:fs";
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server } from "node:http";
 import path from "node:path";
 
 import {
@@ -11,6 +11,7 @@ import {
   SignJWT,
   UnsecuredJWT,
 } from "jose";
+import sharp from "sharp";
 import {
   afterAll,
   afterEach,
@@ -23,10 +24,13 @@ import {
 } from "vitest";
 
 import {
+  type ImageResponse,
+  imageResponse,
   type ProductListResponse,
   productListResponse,
   type ProductResponse,
   productResponse,
+  uploadResponse,
 } from "@/contracts/admin-v1";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { seedContent } from "@/server/content/seed-content";
@@ -46,6 +50,7 @@ const ADMIN_ID = "123e4567-e89b-42d3-a456-426614174000";
 const OTHER_ID = "923e4567-e89b-42d3-a456-426614174999";
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
 const PASSWORD = "postgres";
+const PHOTOS_URL = "https://photos.example/site-images";
 
 type Handler = (
   request: Request,
@@ -142,6 +147,73 @@ async function errorOf(response: Response) {
   return { status: response.status, ...(await response.json()).error };
 }
 
+const OBJECTS = "/storage/v1/object/site-images/";
+const SIGNED = "/storage/v1/object/upload/sign/site-images/";
+const SECRET_KEY = "sb_secret_hunter2";
+
+/** What the pretend bucket holds. */
+const files = new Map<string, Buffer>();
+let storageWorks = true;
+
+/** The part of Supabase Storage that the API and the app use. */
+function bucket(
+  request: IncomingMessage,
+  url: string,
+  body: Buffer,
+  answer: (status: number, body: string | Buffer) => void,
+) {
+  const withKey = request.headers.apikey === SECRET_KEY;
+
+  if (!storageWorks) {
+    return answer(500, `failed with ${String(request.headers.apikey)}`);
+  }
+
+  if (url.startsWith(SIGNED)) {
+    const [file = "", query] = url.slice(SIGNED.length).split("?");
+
+    if (request.method === "POST" && withKey) {
+      return answer(
+        200,
+        JSON.stringify({
+          url: `/object/upload/sign/site-images/${file}?token=once`,
+        }),
+      );
+    }
+
+    if (request.method === "PUT" && query === "token=once") {
+      files.set(file, body);
+
+      return answer(200, "{}");
+    }
+
+    return answer(403, "refused");
+  }
+
+  const file = url.slice(OBJECTS.length);
+
+  if (!withKey) {
+    return answer(403, "refused");
+  }
+
+  if (request.method === "POST") {
+    files.set(file, body);
+
+    return answer(200, "{}");
+  }
+
+  const stored = files.get(file);
+
+  if (!stored) {
+    return answer(400, "not found");
+  }
+
+  if (request.method === "DELETE") {
+    files.delete(file);
+  }
+
+  return answer(200, stored);
+}
+
 describe("admin API", () => {
   let categoryId = "";
   let logged: ReturnType<typeof vi.spyOn>;
@@ -156,11 +228,22 @@ describe("admin API", () => {
     };
 
     auth = createServer((request, response) => {
-      const found = request.url === "/auth/v1/.well-known/jwks.json";
+      const chunks: Buffer[] = [];
 
-      response.statusCode = authWorks && found ? 200 : 500;
-      response.setHeader("content-type", "application/json");
-      response.end(JSON.stringify({ keys: [jwk] }));
+      request.on("data", (chunk: Buffer) => chunks.push(chunk));
+      request.on("end", () => {
+        const url = request.url ?? "";
+        const answer = (status: number, body: string | Buffer) => {
+          response.statusCode = status;
+          response.end(body);
+        };
+
+        if (url === "/auth/v1/.well-known/jwks.json") {
+          return answer(authWorks ? 200 : 500, JSON.stringify({ keys: [jwk] }));
+        }
+
+        return bucket(request, url, Buffer.concat(chunks), answer);
+      });
     });
     await new Promise<void>((done) => auth.listen(0, "127.0.0.1", done));
 
@@ -195,6 +278,8 @@ describe("admin API", () => {
     vi.stubEnv("SUPABASE_URL", authUrl);
     vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
     vi.stubEnv("ADMIN_USER_ID", ADMIN_ID);
+    vi.stubEnv("SUPABASE_SECRET_KEY", SECRET_KEY);
+    vi.stubEnv("STORAGE_PUBLIC_URL", PHOTOS_URL);
   });
 
   afterEach(() => {
@@ -220,7 +305,7 @@ describe("admin API", () => {
         }
       }
 
-      expect(routes.length).toBeGreaterThanOrEqual(6);
+      expect(routes.length).toBeGreaterThanOrEqual(9);
       expect(open).toEqual(["GET admin/v1/config"]);
     });
 
@@ -459,7 +544,7 @@ describe("admin API", () => {
       expect((await list())[0]).toMatchObject({
         slug: "butterfly",
         status: "PUBLISHED",
-        image: { url: "https://site.example/images/nail-butterfly.jpg" },
+        image: { url: `${PHOTOS_URL}/nail-butterfly.jpg` },
       });
       expect(await list("?status=DRAFT")).toEqual([]);
       expect(
@@ -606,6 +691,152 @@ describe("admin API", () => {
       }
 
       expect((await list()).map(({ id }) => id)).toEqual(reversed);
+    });
+  });
+
+  describe("photos", () => {
+    const alt = { es: "Uña lila", en: "Lilac nail" };
+
+    /** A phone photo: lying on its side, and with the place it was taken. */
+    async function phonePhoto(width = 2400, height = 1920) {
+      return sharp({
+        create: { width, height, channels: 3, background: "#c8a2f0" },
+      })
+        .withExif({
+          IFD0: { Make: "SecretPhone" },
+          IFD3: { GPSLatitudeRef: "N", GPSLatitude: "12/1 6/1 0/1" },
+        })
+        .withMetadata({ orientation: 6 })
+        .jpeg()
+        .toBuffer();
+    }
+
+    /** As the app does it: ask for an address, then send the file there. */
+    async function upload(data: Buffer): Promise<string> {
+      const response = await call("POST", "uploads", {
+        body: { contentType: "image/jpeg" },
+      });
+      const { uploadPath, url } = uploadResponse.parse(await response.json());
+
+      expect(url).not.toContain(SECRET_KEY);
+      expect(
+        (await fetch(url, { method: "PUT", body: new Uint8Array(data) }))
+          .status,
+      ).toBe(200);
+
+      return uploadPath;
+    }
+
+    async function register(uploadPath: string) {
+      return call("POST", "images", { body: { uploadPath, alt } });
+    }
+
+    beforeEach(() => {
+      files.clear();
+    });
+
+    it("are redrawn upright, smaller and without metadata", async () => {
+      const original = await phonePhoto();
+
+      expect(original.includes("SecretPhone")).toBe(true);
+
+      const uploadPath = await upload(original);
+      const response = await register(uploadPath);
+      const image: ImageResponse = imageResponse.parse(await response.json());
+      const [[name = "", stored = Buffer.alloc(0)] = []] = [...files];
+      const metadata = await sharp(stored).metadata();
+
+      expect(response.status).toBe(201);
+      expect(image).toMatchObject({ width: 1280, height: 1600, alt });
+      expect(image.url).toBe(`${PHOTOS_URL}/${name}`);
+      // The original is gone, and with it the place.
+      expect(files.size).toBe(1);
+      expect(name).toMatch(/^photos\/[\da-f-]{36}\.jpg$/);
+      expect(metadata).toMatchObject({
+        format: "jpeg",
+        width: 1280,
+        height: 1600,
+      });
+      expect(metadata.exif).toBeUndefined();
+      expect(metadata.orientation).toBeUndefined();
+    });
+
+    it("can be put on a product, and their text edited", async () => {
+      const response = await register(await upload(await phonePhoto()));
+      const { id, url } = imageResponse.parse(await response.json());
+      const updated = await product(
+        await call("PATCH", "products/[id]", {
+          id: (await list("?status=PUBLISHED"))[0]?.id,
+          body: { imageId: id },
+        }),
+      );
+
+      expect(updated.image?.url).toBe(url);
+
+      const edited = await call("PATCH", "images/[id]", {
+        id,
+        body: { alt: { es: "Otra", en: "Another" } },
+      });
+
+      expect((await edited.json()).alt).toEqual({ es: "Otra", en: "Another" });
+      expect(revalidateTag.mock.calls.map(([tag]) => tag)).toEqual(
+        expect.arrayContaining(["products", "categories", "gallery"]),
+      );
+
+      const empty = await call("PATCH", "images/[id]", {
+        id,
+        body: { alt: { es: "", en: "x" } },
+      });
+
+      expect(empty.status).toBe(400);
+      expect(
+        (await call("PATCH", "images/[id]", { id: UNKNOWN_ID, body: { alt } }))
+          .status,
+      ).toBe(404);
+    });
+
+    it.each<[string, () => Promise<Buffer> | Buffer]>([
+      ["a drawing with scripts", () => Buffer.from("<svg><script/></svg>")],
+      ["a cut JPEG", async () => (await phonePhoto()).subarray(0, 300)],
+      ["a text called JPEG", () => Buffer.from([0xff, 0xd8, 0xff, 0x00, 0x41])],
+      ["a tiny photo", () => phonePhoto(100, 100)],
+      ["a file over the limit", () => Buffer.alloc(5 * 1024 * 1024 + 1, 0xff)],
+    ])("refuse %s and delete it", async (_case, data) => {
+      const before = await db.image.count();
+      const response = await register(await upload(await data()));
+
+      expect(await errorOf(response)).toMatchObject({
+        status: 400,
+        fields: { uploadPath: "INVALID" },
+      });
+      expect(files.size).toBe(0);
+      expect(await db.image.count()).toBe(before);
+    });
+
+    it.each([
+      "nail-butterfly.jpg",
+      "uploads/../photos/x.jpg",
+      `photos/${UNKNOWN_ID}.jpg`,
+      `uploads/${UNKNOWN_ID}.jpg`,
+    ])("cannot be registered from %s", async (uploadPath) => {
+      expect((await register(uploadPath)).status).toBe(400);
+    });
+
+    it("answer clearly, without the key, when the storage fails", async () => {
+      storageWorks = false;
+
+      const response = await call("POST", "uploads", {
+        body: { contentType: "image/webp" },
+      });
+
+      storageWorks = true;
+
+      expect(await errorOf(response)).toMatchObject({
+        status: 503,
+        code: "STORAGE_UNAVAILABLE",
+      });
+      expect(JSON.stringify(logged.mock.calls)).toContain("[key]");
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(SECRET_KEY);
     });
   });
 });

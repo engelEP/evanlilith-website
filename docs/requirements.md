@@ -107,6 +107,7 @@ All variables are server only, and optional unless said. An invalid value fails 
 | `DATABASE_CA_CERT` | PEM text of the certificate authority of the database |
 | `STORAGE_PUBLIC_URL` | `https` base address of the photos in the database. Without it, `/images` |
 | `SUPABASE_URL` | `https` project URL. Required by the admin API |
+| `SUPABASE_SECRET_KEY` | `sb_secret_…`. Secret: required by the admin API, and by export and import with a bucket |
 | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
 | `ADMIN_USER_ID` | UUID of the only user the admin API accepts |
 | `SITE_URL` | Absolute URL. Falls back to `VERCEL_PROJECT_PRODUCTION_URL`, then `http://localhost:3000` |

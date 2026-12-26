@@ -17,6 +17,7 @@ const VARIABLES = [
   "STORAGE_PUBLIC_URL",
   "SUPABASE_URL",
   "SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_SECRET_KEY",
   "ADMIN_USER_ID",
 ];
 
@@ -111,6 +112,8 @@ describe("env", () => {
       DATABASE_URL: "postgresql://user:pass@localhost:6543/site",
       SUPABASE_URL: "https://ref.supabase.co/",
       SUPABASE_PUBLISHABLE_KEY: "sb_publishable_abc",
+      SUPABASE_SECRET_KEY: "sb_secret_abc",
+      STORAGE_PUBLIC_URL: "https://ref.supabase.co/photos",
       ADMIN_USER_ID: "123e4567-e89b-42d3-a456-426614174000",
     };
 
@@ -126,6 +129,7 @@ describe("env", () => {
       expect((await loadEnv()).cms).toEqual({
         supabaseUrl: "https://ref.supabase.co",
         supabasePublishableKey: CMS.SUPABASE_PUBLISHABLE_KEY,
+        supabaseSecretKey: CMS.SUPABASE_SECRET_KEY,
         adminUserId: CMS.ADMIN_USER_ID,
       });
     });
@@ -142,6 +146,8 @@ describe("env", () => {
     it.each([
       ["half configured", { ADMIN_USER_ID: "" }],
       ["without a project", { SUPABASE_URL: "" }],
+      ["without access to the bucket", { SUPABASE_SECRET_KEY: "" }],
+      ["without the address of the photos", { STORAGE_PUBLIC_URL: "" }],
       ["with plain HTTP", { SUPABASE_URL: "http://ref.supabase.co" }],
       ["with another id", { ADMIN_USER_ID: "admin" }],
       [

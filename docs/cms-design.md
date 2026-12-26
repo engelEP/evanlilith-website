@@ -1,6 +1,6 @@
 # CMS design
 
-Status: **approved**. Phases 1 and 2 are implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
+Status: **approved**. Phases 1 to 3 are implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
 
 One person edits the site's content from an Android phone. The admin interface is a separate Expo app. The public site stays static, and this repository gains a private API.
 
@@ -186,7 +186,8 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 | `GET /categories`, `PATCH /categories/:id` | Read and edit collections |
 | `GET /gallery`, `PUT /gallery` | Read and replace the ordered list |
 | `POST /uploads` | One-time URL to upload a photo |
-| `POST /images` | Register an uploaded photo |
+| `POST /images` | Turn an upload into a photo of the site |
+| `PATCH /images/:id` | Edit its alt text |
 
 - Bodies are validated with `zod`. Unknown fields are rejected.
 - Errors share one shape. `code` is stable and the app translates it:
@@ -202,7 +203,7 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 | `404` | Not found |
 | `409` | Publishing something incomplete, or an order that does not list every product |
 | `413` / `415` | Body over 64 KB / not JSON |
-| `503` | The CMS is not configured, or the signing keys cannot be read |
+| `503` | The CMS is not configured, or the signing keys or the photo storage cannot be reached |
 | `500` | Unexpected. Logged without tokens or bodies, and the client gets no detail |
 
 The API works only with `CONTENT_SOURCE=database` and its variables set. Otherwise every endpoint answers `503` with the code `CMS_DISABLED`: editing would have no visible effect.
@@ -216,9 +217,11 @@ There is no CORS: a native app does not need it, and leaving it out stops other 
 ## 6. Photos
 
 1. The app takes or picks a photo, crops it to 4:5, resizes it to 1600 px on the long side and converts it to JPEG. Re-encoding must also remove the location metadata.
-2. `POST /uploads` returns a one-time URL for a random path. Only JPEG and WebP are accepted.
-3. The app uploads straight to Storage. The file does not pass through Vercel, whose functions accept 4.5 MB by default.
-4. `POST /images` with the path and alt texts. The API reads the stored file, checks its real type and size, and measures it. It does not trust the app's numbers.
+2. `POST /uploads` returns a one-time URL for a random path under `uploads/`. Only JPEG and WebP are accepted.
+3. The app uploads straight to Storage with `PUT`. The file does not pass through Vercel, whose functions accept 4.5 MB by default.
+4. `POST /images` with that path and the alt text in both languages. The API reads the file, up to 5 MB, checks its real type and **draws it again** as an upright JPEG of at most 1600 px. The result goes to a new path under `photos/`, and the upload is deleted.
+
+Drawing it again means that what is published is always a real picture and never carries metadata, whatever the app did. An upload that is never registered stays in `uploads/`: that folder can be emptied at any time.
 
 - Bucket `site-images`: public to read, limited to 5 MB and image types. Only the API can authorize a write.
 - A replaced photo gets a new path, so no cache can serve the old one.
@@ -261,7 +264,7 @@ src/
 - The Expo app copies `contracts/admin-v1.ts` with a script that fails if the copy is out of date. A shared package is not worth it for one file.
 - `/api/admin/v1` only receives compatible changes. An installed app cannot be updated by force, so a breaking change goes to `v2`.
 
-Dependencies of phase 1: `prisma`, `@prisma/client`, `@prisma/adapter-pg`, `zod`, and for development `tsx` and `embedded-postgres`, a real Postgres for tests that needs no Docker. Later phases add `jose` and an image reader for step 4 of photos.
+Dependencies of phase 1: `prisma`, `@prisma/client`, `@prisma/adapter-pg`, `zod`, and for development `tsx` and `embedded-postgres`, a real Postgres for tests that needs no Docker. The API adds `jose` and `sharp`, which Next.js already uses for its images.
 
 ## 9. Environments and secrets
 
@@ -274,7 +277,7 @@ Two Supabase projects, `dev` and `prod`. Vercel previews use `dev`, so a pull re
 | `DIRECT_URL` | Migrations and content commands: session pooler, port 5432 | Yes |
 | `DATABASE_CA_CERT` | Every remote connection: Supabase signs its certificates with its own authority | No |
 | `SUPABASE_URL` | Export and import; later the API, for sign-in keys and uploads | No |
-| `SUPABASE_SECRET_KEY` | Export and import; later the API, only to authorize uploads | **Yes** |
+| `SUPABASE_SECRET_KEY` | Export and import; the API, for uploads | **Yes** |
 | `ADMIN_USER_ID` | API | No, but server only |
 | `SUPABASE_PUBLISHABLE_KEY` | API, served by `GET /config` | No, it is made to be public |
 | `STORAGE_PUBLIC_URL` | Site: base address of the photos. Without it, `/images` | No |

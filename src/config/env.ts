@@ -92,6 +92,8 @@ export interface CmsSettings {
   /** Origin of the Supabase project, without a trailing slash. */
   supabaseUrl: string;
   supabasePublishableKey: string;
+  /** Full access to the project. Never leaves the server. */
+  supabaseSecretKey: string;
   /** The only user the admin API lets through. */
   adminUserId: string;
 }
@@ -126,9 +128,21 @@ function readCms(source: ContentSource): CmsSettings | undefined {
     "the https URL of the project",
   );
 
-  if (!adminUserId || !supabasePublishableKey || !supabaseUrl) {
+  const supabaseSecretKey = readValid(
+    "SUPABASE_SECRET_KEY",
+    (value) => /^sb_secret_[\w-]+$/.test(value),
+    "a secret key (sb_secret_…)",
+  );
+
+  if (
+    !adminUserId ||
+    !supabasePublishableKey ||
+    !supabaseUrl ||
+    !supabaseSecretKey ||
+    !read("STORAGE_PUBLIC_URL")
+  ) {
     throw new Error(
-      "The admin API needs ADMIN_USER_ID, SUPABASE_PUBLISHABLE_KEY and SUPABASE_URL: set all three, or none of the first two.",
+      "The admin API needs ADMIN_USER_ID, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY and STORAGE_PUBLIC_URL: set them all, or leave out the first two.",
     );
   }
 
@@ -140,6 +154,7 @@ function readCms(source: ContentSource): CmsSettings | undefined {
   return {
     supabaseUrl: new URL(supabaseUrl).origin,
     supabasePublishableKey,
+    supabaseSecretKey,
     adminUserId,
   };
 }

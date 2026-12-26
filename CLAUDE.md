@@ -94,6 +94,7 @@ src/
 - A valid session is not enough: the user must be `ADMIN_USER_ID`.
 - Throw `ApiError` for answers the client should see. Anything else becomes a `500` without detail, and is logged without credentials.
 - After a write, call `refreshSite` with every tag that shows the changed row.
+- Uploaded files are never published as they are: `server/images/process-photo.ts` draws them again, which removes the metadata of the phone.
 - `contracts/` depends on zod only and changes only in compatible ways: an installed app cannot be updated by force.
 - `server/products/publish-rules.ts` is the only place that knows what a product needs to be published.
 
