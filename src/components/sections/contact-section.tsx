@@ -1,4 +1,5 @@
 import { ContactLinks } from "@/components/common/contact-links";
+import { DrawnNails } from "@/components/common/drawn-nails";
 import { OrbitBack, OrbitFront, OrbitLayer } from "@/components/common/orbit";
 import { Reveal } from "@/components/common/reveal";
 import { SECTION_IDS } from "@/constants";
@@ -23,7 +24,7 @@ export function ContactSection({ dictionary, channels }: ContactSectionProps) {
     <section
       id={SECTION_IDS.contact}
       aria-labelledby={headingId}
-      className="overflow-hidden bg-brand py-16 text-center text-brand-foreground lg:py-24"
+      className="overflow-hidden bg-brand pt-16 text-center text-brand-foreground lg:pt-24"
     >
       <div className="mx-auto max-w-4xl px-5 sm:px-8">
         <Reveal
@@ -58,6 +59,8 @@ export function ContactSection({ dictionary, channels }: ContactSectionProps) {
             className="mt-8"
           />
         ) : null}
+        {/* The section cuts them, so they seem to come up from the footer. */}
+        <DrawnNails className="mt-12 -mb-[9%] lg:mt-16" />
       </div>
     </section>
   );

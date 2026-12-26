@@ -5,7 +5,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { hashTarget } from "@/lib/sections";
 
 /** Entrances styled in `globals.css`, one per section. */
-type RevealKind = "products" | "fan" | "strip" | "photo" | "sentence" | "orbit";
+type RevealKind =
+  "products" | "fan" | "strip" | "photo" | "sentence" | "orbit" | "nails";
 
 /** Entering higher than this share of the screen means the visitor jumped. */
 const JUMP_LINE = 0.5;

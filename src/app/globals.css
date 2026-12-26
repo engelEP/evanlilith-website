@@ -64,6 +64,22 @@
   --font-heading: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Paints of the drawn nails, taken from the photographed designs. */
+@theme {
+  --color-art-lime: #b9d84a;
+  --color-art-leaf: #3f9a4a;
+  --color-art-pink: #f59ac0;
+  --color-art-magenta: #e0558f;
+  --color-art-lilac: #d3b8f2;
+  --color-art-indigo: #5b48c9;
+  --color-art-purple: #8f5fd6;
+  --color-art-sky: #6fc6f0;
+  --color-art-gold: #f0b93a;
+  --color-art-mint: #cfe88a;
+  --color-art-yellow: #ffc933;
+  --color-art-cream: #ffe07a;
+}
+
 /* Motion curves of DESIGN.md. `static` keeps them available to plain CSS. */
 @theme static {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -343,6 +359,32 @@
     animation: reveal-rise 450ms var(--ease-out) 250ms both var(--reveal-play);
   }
 
+  /* Contact: the drawn nails come up, then each design does its own thing. */
+  [data-reveal="nails"] [data-drawn-nail]:nth-child(2) {
+    --nail-delay: 90ms;
+  }
+
+  [data-reveal="nails"] [data-drawn-nail]:nth-child(3) {
+    --nail-delay: 160ms;
+  }
+
+  [data-reveal="nails"][data-reveal-state] [data-drawn-nail] {
+    animation: nail-emerge 600ms var(--ease-out) var(--nail-delay, 0ms) both
+      var(--reveal-play);
+  }
+
+  [data-reveal="nails"][data-reveal-state] [data-art="bloom"] {
+    animation: art-bloom 700ms var(--ease-out) 300ms both var(--reveal-play);
+  }
+
+  [data-reveal="nails"][data-reveal-state] [data-art="wing"] {
+    animation: art-flap 320ms var(--ease-in-out) 350ms 2 both var(--reveal-play);
+  }
+
+  [data-reveal="nails"][data-reveal-state] [data-art="stem"] {
+    animation: art-grow 700ms var(--ease-out) 400ms both var(--reveal-play);
+  }
+
   /* Contact: the orbit draws itself around the headline. */
   [data-reveal="orbit"][data-reveal-state] {
     animation: orbit-draw 700ms var(--ease-out) both var(--reveal-play);
@@ -386,6 +428,31 @@
 
   [data-menu-footer] {
     animation: menu-item-in 170ms var(--ease-out) 120ms both;
+  }
+}
+
+@keyframes nail-emerge {
+  from {
+    translate: 0 70%;
+  }
+}
+
+@keyframes art-bloom {
+  from {
+    rotate: -60deg;
+    scale: 0.35;
+  }
+}
+
+@keyframes art-flap {
+  50% {
+    scale: 0.35 1;
+  }
+}
+
+@keyframes art-grow {
+  from {
+    translate: 0 420px;
   }
 }
 

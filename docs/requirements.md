@@ -45,7 +45,7 @@ Order: navbar, hero, featured products, collections, gallery, about, contact, fo
 | Collections | Carousel of wide color panels: large name, description and up to three photos of that style |
 | Gallery | Carousel of photos at a shared height and natural width that open in an accessible lightbox with previous and next controls |
 | About | Process photo and brand message limited to what the photos show |
-| Contact | Only configured channels; a neutral message when there are none |
+| Contact | Only configured channels; a neutral message when there are none; decorative drawn nails |
 | Footer | Logo, navigation, configured channels, copyright |
 
 ## 4. Domain contracts
