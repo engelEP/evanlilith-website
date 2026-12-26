@@ -1,6 +1,6 @@
 # CMS design
 
-Status: **approved**. Phases 1 to 3 are implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
+Status: **approved**. Phases 1, 2, 3 and 5 are implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
 
 One person edits the site's content from an Android phone. The admin interface is a separate Expo app. The public site stays static, and this repository gains a private API.
 
@@ -153,6 +153,23 @@ model GalleryItem {
   position Int
   image    Image  @relation(fields: [imageId], references: [id], onDelete: Restrict)
 }
+
+/// One row at most. Without it, the site uses its variables and dictionaries.
+model SiteSettings {
+  id             Int      @id
+  whatsappNumber String?
+  contactEmail   String?
+  instagramUrl   String?
+  facebookUrl    String?
+  tiktokUrl      String?
+  heroTitleEs    String
+  heroTitleEn    String
+  heroTextEs     String
+  heroTextEn     String
+  aboutTextEs    String
+  aboutTextEn    String
+  updatedAt      DateTime @updatedAt
+}
 ```
 
 Rules checked by the API:
@@ -162,7 +179,9 @@ Rules checked by the API:
 - Products are archived, not deleted.
 - The slug comes from the Spanish name when the product is created, and never changes.
 
-Contact channels and the main texts are added in the last phase, as a single settings row. Until then they stay in environment variables and dictionaries.
+Collections have no drafts, so they are always complete, with one to three photos.
+
+`SiteSettings` has one row at most, with the contact channels, the hero title and text, and the About text. Until the first edit there is no row, and the site uses its environment variables and dictionaries. The first edit saves everything the site was showing together with the change, and from then on the contact variables no longer count.
 
 ### What changes in the site
 
@@ -183,8 +202,12 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 | `GET /products/:id` | Read one |
 | `PATCH /products/:id` | Edit any field, including `status` |
 | `PUT /products/order` | Save the order: the full list of ids |
-| `GET /categories`, `PATCH /categories/:id` | Read and edit collections |
+| `GET /categories`, `POST /categories` | List and create collections |
+| `PATCH /categories/:id`, `DELETE /categories/:id` | Edit, or delete one without products |
+| `PUT /categories/order` | Save the order |
 | `GET /gallery`, `PUT /gallery` | Read and replace the ordered list |
+| `GET /images` | Every photo, to choose from |
+| `GET /settings`, `PATCH /settings` | Contact channels, and the hero and About texts |
 | `POST /uploads` | One-time URL to upload a photo |
 | `POST /images` | Turn an upload into a photo of the site |
 | `PATCH /images/:id` | Edit its alt text |
@@ -206,9 +229,9 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 | `503` | The CMS is not configured, or the signing keys or the photo storage cannot be reached |
 | `500` | Unexpected. Logged without tokens or bodies, and the client gets no detail |
 
-The API works only with `CONTENT_SOURCE=database` and its variables set. Otherwise every endpoint answers `503` with the code `CMS_DISABLED`: editing would have no visible effect.
+The API works only with `DATABASE_URL` and its own variables set. Otherwise every endpoint answers `503` with the code `CMS_DISABLED`: editing would have no visible effect.
 
-A write refreshes every tag that shows the changed row. Products show the name of their collection and their photo, so a change to a collection also refreshes `products`, and a change to a photo refreshes all three.
+A write refreshes every tag that shows the changed row. Products show the name of their collection and their photo, so a change to a collection also refreshes `products`, and a change to a photo refreshes all of them.
 
 The rules for publishing live in one module, used by the API to answer which fields are missing and by the site to refuse a broken row.
 
@@ -232,11 +255,12 @@ Drawing it again means that what is published is always a real picture and never
 
 The accessors in `src/data/` keep their role: components do not learn where content comes from. They become `async`, read through Prisma and return the types that exist today, so only `src/app/` has to await them.
 
-- `CONTENT_SOURCE` chooses where content comes from: `static`, the content in the repository, or `database`. It is explicit: with `database`, a missing or unreachable database fails the build and never falls back in silence.
-- `static` is the default. It lets the project build without a database, on a new computer or while Supabase is unavailable, and it is also what the seed loads.
-- Reads are cached with a tag per content type: `products`, `categories`, `gallery`. The cache key includes a value that is new in every build, because Next.js keeps these entries across builds and deployments.
+- `DATABASE_URL` decides where content comes from: the database when it is set, the repository when it is not.
+- A build that cannot reach the database uses the content of the repository, warns, and looks for the database every minute until it answers. It never replaces a published page: the last good version is newer than the repository. Wrong data and missing migrations still fail.
+- The content of the repository lets the project build without a database, on a new computer or while Supabase is unavailable, and it is also what the seed loads.
+- Reads are cached with a tag per content type: `products`, `categories`, `gallery`, `settings`. The cache key includes a value that is new in every build, because Next.js keeps these entries across builds and deployments.
 - After a successful write, the API calls `revalidateTag(tag, "max")` and then requests `/` and `/en` of the same deployment, so that the refresh is already done when the next visitor arrives.
-- If the database is unreachable, visitors keep getting the last good page. Editing and new deployments fail until it returns.
+- If the database is unreachable, visitors keep getting the last good page. Editing fails until it returns, and a new deployment uses the content of the repository.
 
 ## 8. Structure
 
@@ -272,7 +296,6 @@ Two Supabase projects, `dev` and `prod`. Vercel previews use `dev`, so a pull re
 
 | Variable | Used by | Secret |
 |---|---|---|
-| `CONTENT_SOURCE` | Site: `static` or `database` | No |
 | `DATABASE_URL` | Site and API: transaction pooler, port 6543 | Yes |
 | `DIRECT_URL` | Migrations and content commands: session pooler, port 5432 | Yes |
 | `DATABASE_CA_CERT` | Every remote connection: Supabase signs its certificates with its own authority | No |
@@ -284,7 +307,7 @@ Two Supabase projects, `dev` and `prod`. Vercel previews use `dev`, so a pull re
 
 - This repository is **public**. Secrets live in Vercel and `.env.local`, the variables of the site are validated in `src/config/env.ts`, and those only commands use in `scripts/`.
 - The app contains only the API address, and gets the Supabase URL and publishable key from `GET /config`. Changing project does not require a new APK, and there is no secret to extract.
-- Production migrations run by hand, after an export, with `pnpm db:migrate --yes`, before merging. The command verifies the server's certificate, and `db:migrate:dev` refuses remote databases, because Prisma may offer to reset them. Each one must work with the code already deployed.
+- Production migrations run in every production deployment on Vercel, before the build (`vercel-build`). If one fails, or the database does not answer, the deployment stops and the previous one stays online. Export the content before merging a delicate one. `pnpm db:migrate --yes` does the same by hand. The command verifies the server's certificate, and `db:migrate:dev` refuses remote databases, because Prisma may offer to reset them. Each one must work with the code already deployed.
 
 ### Moving to another database
 
@@ -302,6 +325,7 @@ Supabase may pause or close a project, so losing it must cost an afternoon, not 
 Rules that keep this true:
 
 - Every schema change is a migration created with `prisma migrate dev` and committed. The schema is never edited in the Supabase dashboard, and `db push` is not used on shared databases.
+- Row level security is on in every table, without policies: only the owner, which is the user of the site, can use them.
 - Migrations contain plain Postgres only: no references to Supabase's `auth` or `storage` schemas, extensions or policies.
 - An applied migration is never edited. A mistake is fixed with a new one.
 - The database stores photo paths, never full URLs. The address of the bucket comes from the environment.

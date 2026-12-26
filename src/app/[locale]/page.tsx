@@ -8,12 +8,13 @@ import { ContactSection } from "@/components/sections/contact-section";
 import { GallerySection } from "@/components/sections/gallery-section";
 import { HeroSection } from "@/components/sections/hero-section";
 import { ProductsSection } from "@/components/sections/products-section";
-import { env } from "@/config/env";
 import { MAIN_CONTENT_ID, PAGE_END_ID } from "@/constants";
 import { getCategories } from "@/data/categories";
 import { getGalleryItems, getHeroImage, getProcessImage } from "@/data/gallery";
 import { getFeaturedProducts } from "@/data/products";
+import { getSiteSettings } from "@/data/settings";
 import { isLocale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries/es";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { buildContactChannels, buildProductInquiryHref } from "@/lib/contact";
 import { formatTemplate } from "@/lib/format-template";
@@ -26,18 +27,24 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     notFound();
   }
 
-  const dictionary = getDictionary(locale);
-  const channels = buildContactChannels(env);
-  const [products, categories, gallery] = await Promise.all([
+  const [products, categories, gallery, settings] = await Promise.all([
     getFeaturedProducts(locale),
     getCategories(locale),
     getGalleryItems(locale),
+    getSiteSettings(locale),
   ]);
+  const base = getDictionary(locale);
+  const dictionary: Dictionary = {
+    ...base,
+    hero: { ...base.hero, title: settings.heroTitle, text: settings.heroText },
+    about: { ...base.about, text: settings.aboutText },
+  };
+  const channels = buildContactChannels(settings.contact);
   const productItems: ProductListing[] = products.map((product) => ({
     product,
     collectionName: categories.find(({ id }) => id === product.category)?.name,
     inquiryHref: buildProductInquiryHref(
-      env.whatsappNumber,
+      settings.contact.whatsappNumber,
       formatTemplate(dictionary.products.inquiryMessage, {
         name: product.name,
       }),

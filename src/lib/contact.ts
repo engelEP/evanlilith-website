@@ -1,15 +1,7 @@
 import { CONTACT_CHANNEL_IDS, SECTION_IDS } from "@/constants";
-import type { ContactChannel } from "@/types";
+import type { ContactChannel, ContactSettings } from "@/types";
 
 const WHATSAPP_BASE_URL = "https://wa.me/";
-
-export interface ContactSettings {
-  whatsappNumber?: string;
-  contactEmail?: string;
-  instagramUrl?: string;
-  facebookUrl?: string;
-  tiktokUrl?: string;
-}
 
 /** Lists only the configured channels, in display order. */
 export function buildContactChannels(

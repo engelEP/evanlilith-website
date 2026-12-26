@@ -11,7 +11,6 @@ const VARIABLES = [
   "INSTAGRAM_URL",
   "FACEBOOK_URL",
   "TIKTOK_URL",
-  "CONTENT_SOURCE",
   "DATABASE_URL",
   "DATABASE_CA_CERT",
   "STORAGE_PUBLIC_URL",
@@ -63,17 +62,11 @@ describe("env", () => {
     await expect(loadEnv()).rejects.toThrow(name);
   });
 
-  it("reads the content from the repository by default", async () => {
-    vi.stubEnv("DATABASE_URL", "not used");
-
-    const env = await loadEnv();
-
-    expect(env.contentSource).toBe("static");
-    expect(env.databaseUrl).toBeUndefined();
+  it("has no database by default", async () => {
+    expect((await loadEnv()).databaseUrl).toBeUndefined();
   });
 
-  it("reads a database source and its photo address", async () => {
-    vi.stubEnv("CONTENT_SOURCE", "database");
+  it("reads the database and its photo address", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://user:pass@localhost:6543/site");
     vi.stubEnv("STORAGE_PUBLIC_URL", "https://cdn.example.com/photos/");
 
@@ -83,32 +76,24 @@ describe("env", () => {
     expect(env.storagePublicUrl).toBe("https://cdn.example.com/photos");
   });
 
-  it("requires DATABASE_URL with a database source", async () => {
-    vi.stubEnv("CONTENT_SOURCE", "database");
-
-    await expect(loadEnv()).rejects.toThrow("DATABASE_URL");
-  });
-
   it("never repeats a connection string in an error", async () => {
-    vi.stubEnv("CONTENT_SOURCE", "database");
     vi.stubEnv("DATABASE_URL", "mysql://user:hunter2@host/site");
 
     await expect(loadEnv()).rejects.toThrow("DATABASE_URL");
     await expect(loadEnv()).rejects.not.toThrow("hunter2");
   });
 
-  it.each([
-    ["CONTENT_SOURCE", "cms"],
-    ["STORAGE_PUBLIC_URL", "http://cdn.example.com"],
-  ])("rejects an invalid %s", async (name, value) => {
-    vi.stubEnv(name, value);
+  it.each([["STORAGE_PUBLIC_URL", "http://cdn.example.com"]])(
+    "rejects an invalid %s",
+    async (name, value) => {
+      vi.stubEnv(name, value);
 
-    await expect(loadEnv()).rejects.toThrow(name);
-  });
+      await expect(loadEnv()).rejects.toThrow(name);
+    },
+  );
 
   describe("admin API", () => {
     const CMS = {
-      CONTENT_SOURCE: "database",
       DATABASE_URL: "postgresql://user:pass@localhost:6543/site",
       SUPABASE_URL: "https://ref.supabase.co/",
       SUPABASE_PUBLISHABLE_KEY: "sb_publishable_abc",
@@ -134,12 +119,12 @@ describe("env", () => {
       });
     });
 
-    it("is off without them, or with the content of the repository", async () => {
+    it("is off without them, or without a database", async () => {
       stub({ SUPABASE_PUBLISHABLE_KEY: "", ADMIN_USER_ID: "" });
       expect((await loadEnv()).cms).toBeUndefined();
 
       vi.resetModules();
-      stub({ CONTENT_SOURCE: "static" });
+      stub({ DATABASE_URL: "", ADMIN_USER_ID: "" });
       expect((await loadEnv()).cms).toBeUndefined();
     });
 

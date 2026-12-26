@@ -24,6 +24,7 @@ async function assertEmpty(
     await db.categoryImage.count(),
     await db.product.count(),
     await db.galleryItem.count(),
+    await db.siteSettings.count(),
   ];
 
   if (counts.some((count) => count > 0)) {
@@ -78,6 +79,7 @@ export async function importContent(
     await tx.categoryImage.createMany({ data: content.categoryImages });
     await tx.product.createMany({ data: content.products });
     await tx.galleryItem.createMany({ data: content.gallery });
+    await tx.siteSettings.createMany({ data: content.settings });
   }, BULK_TRANSACTION);
 
   return content;

@@ -1,6 +1,6 @@
 /**
- * The content kept in the repository. The site shows it when `CONTENT_SOURCE`
- * is `static`, and `prisma/seed.ts` loads it into an empty database.
+ * The content kept in the repository. The site shows it without a
+ * `DATABASE_URL`, and `prisma/seed.ts` loads it into an empty database.
  */
 import { PANEL_THEMES } from "@/constants";
 import type {

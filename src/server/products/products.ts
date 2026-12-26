@@ -12,10 +12,12 @@ import {
 import type { Prisma } from "@/generated/prisma/client";
 import { PublishStatus } from "@/generated/prisma/enums";
 import { getDb } from "@/server/db/client";
+import { completeOrder } from "@/server/db/complete-order";
+import { lock } from "@/server/db/lock";
+import { freeSlug, slugify } from "@/server/db/slug";
 import { ApiError } from "@/server/http/api-error";
 import { toImageResponse } from "@/server/images/image-response";
 import { missingToPublish } from "@/server/products/publish-rules";
-import { freeSlug, slugify } from "@/server/products/slug";
 
 const withImage = { image: true } satisfies Prisma.ProductInclude;
 
@@ -107,23 +109,13 @@ export async function getProduct(id: string): Promise<ProductResponse> {
   return toResponse(row);
 }
 
-/*
- * Writes that depend on every product, such as the next position or a free
- * slug, wait for each other. The number only has to be the same everywhere.
- */
-const PRODUCTS_LOCK = 7_301;
-
-async function lockProducts(tx: Prisma.TransactionClient): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${PRODUCTS_LOCK})`;
-}
-
 export async function createProduct({
   name,
   categoryId,
   ...rest
 }: ProductCreate): Promise<ProductResponse> {
   const row = await getDb().$transaction(async (tx) => {
-    await lockProducts(tx);
+    await lock(tx, "products");
     await assertReferences(tx, { categoryId, imageId: rest.imageId });
 
     const base = slugify(name.es);
@@ -191,25 +183,11 @@ export async function updateProduct(
 
 export async function orderProducts({ ids }: ProductOrder): Promise<void> {
   await getDb().$transaction(async (tx) => {
-    await lockProducts(tx);
+    await lock(tx, "products");
 
     const rows = await tx.product.findMany({ select: { id: true } });
-    const known = new Set(rows.map(({ id }) => id));
-    const wanted = new Set(ids.map((id) => id.toLowerCase()));
 
-    if (
-      wanted.size !== ids.length ||
-      wanted.size !== known.size ||
-      [...wanted].some((id) => !known.has(id))
-    ) {
-      throw new ApiError(
-        ERROR_CODES.conflict,
-        "The list of products has changed. Load it again.",
-        { ids: FIELD_CODES.invalid },
-      );
-    }
-
-    for (const [position, id] of [...wanted].entries()) {
+    for (const [position, id] of completeOrder(ids, rows).entries()) {
       await tx.product.update({ where: { id }, data: { position } });
     }
   });

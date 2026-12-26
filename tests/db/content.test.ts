@@ -42,7 +42,6 @@ async function migratedDatabase(name: string) {
 /** The accessors, as a build with these variables would load them. */
 async function accessors(database?: string) {
   vi.resetModules();
-  vi.stubEnv("CONTENT_SOURCE", database ? "database" : "static");
   vi.stubEnv("DATABASE_URL", database ? postgres.url(database) : "");
   vi.stubEnv("STORAGE_PUBLIC_URL", "");
 
@@ -53,6 +52,7 @@ async function accessors(database?: string) {
     ...(await import("@/data/products")),
     ...(await import("@/data/categories")),
     ...(await import("@/data/gallery")),
+    ...(await import("@/data/settings")),
   };
 }
 
@@ -64,6 +64,7 @@ async function readAll(database?: string) {
       products: await data.getFeaturedProducts(locale),
       categories: await data.getCategories(locale),
       gallery: await data.getGalleryItems(locale),
+      settings: await data.getSiteSettings(locale),
     })),
   );
 }
@@ -87,6 +88,15 @@ describe("content in Postgres", () => {
 
   it("reads the same as the repository, in both languages", async () => {
     expect(await readAll("source")).toEqual(await readAll());
+  });
+
+  it("protects every table with row level security", async () => {
+    const db = await migratedDatabase("rls");
+    const open = await db.$queryRaw`
+      SELECT tablename FROM pg_tables
+      WHERE schemaname = 'public' AND NOT rowsecurity`;
+
+    expect(open).toEqual([]);
   });
 
   it("refuses to seed twice", async () => {
@@ -133,6 +143,19 @@ describe("content in Postgres", () => {
   });
 
   it("moves everything to another database", async () => {
+    await source.siteSettings.create({
+      data: {
+        id: 1,
+        whatsappNumber: "10000000000",
+        heroTitleEs: "Título",
+        heroTitleEn: "Title",
+        heroTextEs: "Texto",
+        heroTextEn: "Text",
+        aboutTextEs: "Sobre",
+        aboutTextEn: "About",
+      },
+    });
+
     const first = path.join(folder, "first");
     const second = path.join(folder, "second");
     const photos = localStorage(path.join(folder, "bucket"));

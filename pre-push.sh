@@ -70,6 +70,8 @@ run "TypeScript" pnpm --silent typecheck
 run "Tests" pnpm --silent test
 run "Migrations" pnpm --silent check:migrations
 run "Database tests" pnpm --silent test:db
-run "Build" pnpm --silent build
+# With the content of the repository: a check must not depend on the database in
+# .env.local, which may be production.
+run "Build" env DATABASE_URL= pnpm --silent build
 
 printf '\n✓ All checks passed in %ss.\n' "$SECONDS"
