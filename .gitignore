@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+# pnpm is the package manager
+package-lock.json
+yarn.lock
+
+# Build and test output
+.next/
+out/
+coverage/
+
+# Environment files and secrets (only the example is versioned)
+.env*
+!.env.example
+*.pem
+
+# Deployment
+.vercel/
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+
+# Editors and personal agent settings
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# Design skill output
+.taste-skill/
+.impeccable/*
+!.impeccable/config.json

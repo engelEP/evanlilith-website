@@ -1,0 +1,11 @@
+.next/
+node_modules/
+next-env.d.ts
+pnpm-lock.yaml
+
+# Project guides are maintained by hand
+CLAUDE.md
+docs/
+.claude/
+skills-lock.json
+DESIGN.md
