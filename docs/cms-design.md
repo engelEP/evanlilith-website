@@ -1,6 +1,6 @@
 # CMS design
 
-Status: **approved**. Phase 1 is implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
+Status: **approved**. Phases 1 and 2 are implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
 
 One person edits the site's content from an Android phone. The admin interface is a separate Expo app. The public site stays static, and this repository gains a private API.
 
@@ -158,8 +158,9 @@ model GalleryItem {
 Rules checked by the API:
 
 - A product can be a draft with missing texts. To publish, it needs a photo, and its name, description and alt text in both languages.
-- Price and currency are set together or not at all. Without them, the site shows no price, as today.
+- Prices are in USD or NIO, with up to two decimals. Price and currency are set together or not at all. Without them, the site shows no price, as today.
 - Products are archived, not deleted.
+- The slug comes from the Spanish name when the product is created, and never changes.
 
 Contact channels and the main texts are added in the last phase, as a single settings row. Until then they stay in environment variables and dictionaries.
 
@@ -196,11 +197,19 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 
 | Status | When |
 |---|---|
-| `400` | Invalid body |
+| `400` | Invalid body, query or JSON |
 | `401` / `403` | No valid session / not the administrator |
 | `404` | Not found |
-| `409` | Duplicate slug, or publishing something incomplete |
+| `409` | Publishing something incomplete, or an order that does not list every product |
+| `413` / `415` | Body over 64 KB / not JSON |
+| `503` | The CMS is not configured, or the signing keys cannot be read |
 | `500` | Unexpected. Logged without tokens or bodies, and the client gets no detail |
+
+The API works only with `CONTENT_SOURCE=database` and its variables set. Otherwise every endpoint answers `503` with the code `CMS_DISABLED`: editing would have no visible effect.
+
+A write refreshes every tag that shows the changed row. Products show the name of their collection and their photo, so a change to a collection also refreshes `products`, and a change to a photo refreshes all three.
+
+The rules for publishing live in one module, used by the API to answer which fields are missing and by the site to refuse a broken row.
 
 There is no CORS: a native app does not need it, and leaving it out stops other websites from calling the API from a browser.
 
@@ -223,7 +232,7 @@ The accessors in `src/data/` keep their role: components do not learn where cont
 - `CONTENT_SOURCE` chooses where content comes from: `static`, the content in the repository, or `database`. It is explicit: with `database`, a missing or unreachable database fails the build and never falls back in silence.
 - `static` is the default. It lets the project build without a database, on a new computer or while Supabase is unavailable, and it is also what the seed loads.
 - Reads are cached with a tag per content type: `products`, `categories`, `gallery`. The cache key includes a value that is new in every build, because Next.js keeps these entries across builds and deployments.
-- After a successful write, the API calls `revalidateTag(tag, "max")` and then requests `/` and `/en`, so that the refresh is already done when the next visitor arrives.
+- After a successful write, the API calls `revalidateTag(tag, "max")` and then requests `/` and `/en` of the same deployment, so that the refresh is already done when the next visitor arrives.
 - If the database is unreachable, visitors keep getting the last good page. Editing and new deployments fail until it returns.
 
 ## 8. Structure
@@ -334,5 +343,5 @@ Security tests required in phase 2: no token, expired token, wrong signature, wr
 ## 12. Open questions
 
 1. Supabase region: the one closest to the Vercel functions, which should be checked first.
-2. Currency for prices.
+2. Currency for prices: USD and NIO are allowed until the owner decides.
 3. Who creates the Supabase account, so that the business owns it.

@@ -11,6 +11,7 @@ import type {
   ProductRecord,
 } from "@/data/records";
 import type { PanelTheme as ThemeValue } from "@/generated/prisma/enums";
+import { missingToPublish } from "@/server/products/publish-rules";
 import type { Price } from "@/types";
 
 const THEMES: Record<ThemeValue, PanelTheme> = {
@@ -86,22 +87,20 @@ function toPrice(row: ProductRow): Price | undefined {
 }
 
 export function toProductRecord(row: ProductRow): ProductRecord {
-  const owner = `of product "${row.slug}"`;
+  const missing = Object.keys(missingToPublish(row));
 
-  if (row.image === null) {
-    throw new Error(`Published product "${row.slug}" has no photo.`);
+  if (missing.length > 0 || row.image === null) {
+    throw new Error(
+      `Published product "${row.slug}" is missing: ${missing.join(", ")}.`,
+    );
   }
 
   const price = toPrice(row);
 
   return {
     slug: row.slug,
-    name: localized(row.nameEs, row.nameEn, `Name ${owner}`),
-    description: localized(
-      row.descriptionEs,
-      row.descriptionEn,
-      `Description ${owner}`,
-    ),
+    name: { es: row.nameEs, en: row.nameEn },
+    description: { es: row.descriptionEs, en: row.descriptionEn },
     image: toImageRecord(row.image),
     category: row.category.slug,
     featured: row.featured,

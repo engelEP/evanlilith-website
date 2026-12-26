@@ -120,6 +120,30 @@ Then use two projects, `dev` (also for Vercel previews) and `prod`. For each one
 
 If the database cannot be read, the build fails instead of showing old content, and Vercel keeps the previous deployment online. To go back to the content of the repository, set `CONTENT_SOURCE=static` and redeploy.
 
+### Turn on the admin API
+
+The API at `/api/admin/v1` is off until these variables are set, together with `CONTENT_SOURCE=database`. In each Supabase project:
+
+1. In **Authentication**, disable new sign-ups and anonymous sign-ins, and make sure the JWT signing keys are asymmetric (ES256 or RS256).
+2. Create the user by hand, with a strong password, and copy its id.
+3. In Vercel, set `ADMIN_USER_ID` to that id, `SUPABASE_URL` to the project URL and `SUPABASE_PUBLISHABLE_KEY` to the publishable key (`sb_publishable_…`), and redeploy.
+
+To check it, sign in without leaving the password in the shell history:
+
+```bash
+SITE=https://evanlilith-website.vercel.app
+curl -s $SITE/api/admin/v1/config          # the project URL and publishable key
+curl -s $SITE/api/admin/v1/me              # UNAUTHENTICATED
+
+read -r  -p "Project URL: " PROJECT; read -r -p "Publishable key: " KEY
+read -r  -p "Email: " EMAIL; read -rs -p "Password: " PASSWORD; echo
+TOKEN=$(printf '{"email":"%s","password":"%s"}' "$EMAIL" "$PASSWORD" |
+  curl -s "$PROJECT/auth/v1/token?grant_type=password" -H "apikey: $KEY" \
+    -H "Content-Type: application/json" -d @- | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+unset PASSWORD
+curl -s $SITE/api/admin/v1/me -H "Authorization: Bearer $TOKEN"   # your user id
+```
+
 ### Back up
 
 `pnpm content:export` writes `exports/<date>/` with `content.json` and the photos, from the database in `DIRECT_URL` and the bucket (or `public/images` without `SUPABASE_*`). Run it weekly and before every production migration, and keep the result outside this public repository.
@@ -142,7 +166,9 @@ All are server only. `.env.example` describes the formats.
 | `DIRECT_URL`                                  | Connection for migrations and content commands                |
 | `DATABASE_CA_CERT`                            | Certificate authority of the database, as PEM text            |
 | `STORAGE_PUBLIC_URL`                          | Base address of the photos. Without it, `/images`             |
-| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`         | Bucket used by export and import                              |
+| `SUPABASE_URL`                                | Project of the admin sign-in, and of the photo bucket         |
+| `SUPABASE_SECRET_KEY`                         | Bucket access for export and import                           |
+| `SUPABASE_PUBLISHABLE_KEY`, `ADMIN_USER_ID`   | Turn on the admin API                                         |
 | `SITE_URL`                                    | Canonical URL. On Vercel it defaults to the production domain |
 | `WHATSAPP_NUMBER`                             | Contact and product inquiries                                 |
 | `CONTACT_EMAIL`                               | Contact                                                       |

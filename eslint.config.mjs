@@ -101,6 +101,10 @@ const eslintConfig = defineConfig([
               message: "Server code is used from app/ and data/.",
             },
             {
+              group: ["@/contracts", "@/contracts/**"],
+              message: "The contracts belong to the admin API.",
+            },
+            {
               group: ["@/data", "@/data/**"],
               message: "Content is passed down from app/.",
             },
@@ -108,6 +112,21 @@ const eslintConfig = defineConfig([
               group: ["@/config/env"],
               message: "Environment values are passed down from app/.",
             },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The Android app keeps a copy, so nothing of the project may get in.
+    files: ["src/contracts/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { regex: "^(?!zod$)", message: "Contracts depend on zod only." },
           ],
         },
       ],

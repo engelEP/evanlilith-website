@@ -1,6 +1,6 @@
 # EvanLilith Press On Nails: project guide
 
-Commercial landing page for a press-on nail business. Static public pages, with content from the repository or from Postgres. No API, no authentication yet, and no cart. Requirements and component contracts live in [docs/requirements.md](docs/requirements.md); the CMS being built is in [docs/cms-design.md](docs/cms-design.md).
+Commercial landing page for a press-on nail business. Static public pages, with content from the repository or from Postgres. A private API lets one administrator edit it. No cart. Requirements and component contracts live in [docs/requirements.md](docs/requirements.md); the CMS being built is in [docs/cms-design.md](docs/cms-design.md).
 
 ## Language
 
@@ -56,6 +56,7 @@ scripts/           database and content commands
 tests/db/          tests against a real Postgres
 src/
   app/[locale]/    routes, root layout, metadata
+  app/api/admin/   private API: thin route files
   components/
     ui/            shadcn/ui primitives
     common/        shared building blocks (carousel, headings, brand marks)
@@ -64,11 +65,12 @@ src/
     products/      product components
   config/          site, navigation and server environment
   constants/       shared identifiers
+  contracts/       requests and responses of the API, copied by the app
   data/            content and its accessors, from the repository or the database
   generated/       Prisma client, not versioned
   i18n/            locales and dictionaries
   lib/             pure helpers
-  server/          server only: database client, photo storage, export and import
+  server/          server only: database, authentication, API logic, photo storage
   types/           domain contracts
 ```
 
@@ -85,6 +87,15 @@ src/
 - Migrations are plain Postgres: no Supabase `auth` or `storage` schemas, extensions or policies.
 - The database stores photo paths, never URLs. Only `server/storage/` knows Supabase.
 - A change to the tables also changes `server/content/` (export format, import and seed). Bump the export version if old exports stop loading.
+
+## Admin API
+
+- Every endpoint is built with `adminRoute` from `server/http/admin-route.ts`. It checks the settings, the session, the size and the shape of the request, in that order. `isPublic` is only for `/config`. A test calls every route file without a session.
+- A valid session is not enough: the user must be `ADMIN_USER_ID`.
+- Throw `ApiError` for answers the client should see. Anything else becomes a `500` without detail, and is logged without credentials.
+- After a write, call `refreshSite` with every tag that shows the changed row.
+- `contracts/` depends on zod only and changes only in compatible ways: an installed app cannot be updated by force.
+- `server/products/publish-rules.ts` is the only place that knows what a product needs to be published.
 
 ## Next.js practices
 

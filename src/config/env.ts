@@ -2,6 +2,7 @@ import "server-only";
 
 import { CONTENT_SOURCES, type ContentSource } from "@/constants";
 import { isDatabaseUrl } from "@/lib/database-url";
+import { isLocalHost } from "@/lib/local-host";
 import { parseStorageUrl } from "@/lib/storage-url";
 
 const LOCAL_SITE_URL = "http://localhost:3000";
@@ -87,6 +88,62 @@ function readDatabaseUrl(source: ContentSource): string | undefined {
   return value;
 }
 
+export interface CmsSettings {
+  /** Origin of the Supabase project, without a trailing slash. */
+  supabaseUrl: string;
+  supabasePublishableKey: string;
+  /** The only user the admin API lets through. */
+  adminUserId: string;
+}
+
+/**
+ * Settings of the admin API, or nothing when it is not in use. SUPABASE_URL
+ * alone does not turn it on: the content commands use it too.
+ */
+function readCms(source: ContentSource): CmsSettings | undefined {
+  const adminUserId = readValid(
+    "ADMIN_USER_ID",
+    (value) =>
+      /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.test(value),
+    "a user id (UUID, in lower case)",
+  );
+  // Served to anybody, so a secret key here must stop the build.
+  const supabasePublishableKey = readValid(
+    "SUPABASE_PUBLISHABLE_KEY",
+    (value) => /^sb_publishable_[\w-]+$/.test(value),
+    "a publishable key (sb_publishable_…)",
+  );
+
+  if (!adminUserId && !supabasePublishableKey) {
+    return undefined;
+  }
+
+  const supabaseUrl = readValid(
+    "SUPABASE_URL",
+    (value) =>
+      hasProtocol(value, ["https:"]) ||
+      (hasProtocol(value, ["http:"]) && isLocalHost(new URL(value).hostname)),
+    "the https URL of the project",
+  );
+
+  if (!adminUserId || !supabasePublishableKey || !supabaseUrl) {
+    throw new Error(
+      "The admin API needs ADMIN_USER_ID, SUPABASE_PUBLISHABLE_KEY and SUPABASE_URL: set all three, or none of the first two.",
+    );
+  }
+
+  // Edits would have no visible effect on the content of the repository.
+  if (source !== CONTENT_SOURCES.database) {
+    return undefined;
+  }
+
+  return {
+    supabaseUrl: new URL(supabaseUrl).origin,
+    supabasePublishableKey,
+    adminUserId,
+  };
+}
+
 const contentSource = readContentSource();
 const storagePublicUrl = read("STORAGE_PUBLIC_URL");
 
@@ -97,6 +154,7 @@ export const env = {
   storagePublicUrl: storagePublicUrl && parseStorageUrl(storagePublicUrl),
   // Written literally: `next.config.ts` inlines it at build time.
   contentCacheVersion: process.env.CONTENT_CACHE_VERSION ?? "",
+  cms: readCms(contentSource),
   siteUrl: readSiteUrl(),
   whatsappNumber: readValid(
     "WHATSAPP_NUMBER",

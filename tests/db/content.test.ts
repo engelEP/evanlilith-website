@@ -126,7 +126,9 @@ describe("content in Postgres", () => {
 
     const data = await accessors("source");
 
-    await expect(data.getFeaturedProducts("es")).rejects.toThrow("no photo");
+    await expect(data.getFeaturedProducts("es")).rejects.toThrow(
+      "missing: image",
+    );
     await source.product.update({ where, data: { imageId } });
   });
 
