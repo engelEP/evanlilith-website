@@ -12,7 +12,9 @@ declare global {
 /** Created on first use, and never while the content comes from the repository. */
 export function getDb(): PrismaClient {
   if (env.databaseUrl === undefined) {
-    throw new Error("The database is not in use: DATABASE_URL is not set.");
+    throw new Error(
+      "The database is not in use: DATABASE_URL is not set, or USE_STATIC_CONTENT is on.",
+    );
   }
 
   globalThis.prismaClient ??= createPrismaClient(

@@ -255,7 +255,7 @@ Drawing it again means that what is published is always a real picture and never
 
 The accessors in `src/data/` keep their role: components do not learn where content comes from. They become `async`, read through Prisma and return the types that exist today, so only `src/app/` has to await them.
 
-- `DATABASE_URL` decides where content comes from: the database when it is set, the repository when it is not.
+- `USE_STATIC_CONTENT=true` shows the content of the repository and ignores the database, its migrations and the API. Otherwise content comes from the database in `DATABASE_URL`, or from the repository if there is none.
 - A build that cannot reach the database uses the content of the repository, warns, and looks for the database every minute until it answers. It never replaces a published page: the last good version is newer than the repository. Wrong data and missing migrations still fail.
 - The content of the repository lets the project build without a database, on a new computer or while Supabase is unavailable, and it is also what the seed loads.
 - Reads are cached with a tag per content type: `products`, `categories`, `gallery`, `settings`. The cache key includes a value that is new in every build, because Next.js keeps these entries across builds and deployments.
@@ -296,6 +296,7 @@ Two Supabase projects, `dev` and `prod`. Vercel previews use `dev`, so a pull re
 
 | Variable | Used by | Secret |
 |---|---|---|
+| `USE_STATIC_CONTENT` | Site: `true` shows the content of the repository | No |
 | `DATABASE_URL` | Site and API: transaction pooler, port 6543 | Yes |
 | `DIRECT_URL` | Migrations and content commands: session pooler, port 5432 | Yes |
 | `DATABASE_CA_CERT` | Every remote connection: Supabase signs its certificates with its own authority | No |

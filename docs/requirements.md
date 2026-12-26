@@ -50,7 +50,7 @@ Order: navbar, hero, featured products, collections, gallery, about, contact, fo
 
 ## 4. Domain contracts
 
-Content accessors are asynchronous and return copy already resolved for the locale, so components never see translation objects. They read the database when `DATABASE_URL` is set, and the repository otherwise.
+Content accessors are asynchronous and return copy already resolved for the locale, so components never see translation objects. They read the database when `DATABASE_URL` is set, and the repository otherwise or with `USE_STATIC_CONTENT=true`.
 
 ```ts
 interface ImageAsset { src: string; alt: string; width: number; height: number }
@@ -102,6 +102,7 @@ All variables are server only, and optional unless said. An invalid value fails 
 
 | Variable | Format |
 |---|---|
+| `USE_STATIC_CONTENT` | `true` or `false` (default) |
 | `DATABASE_URL` | `postgresql://` connection string. Without it, the content of the repository is used |
 | `DATABASE_CA_CERT` | PEM text of the certificate authority of the database |
 | `STORAGE_PUBLIC_URL` | `https` base address of the photos in the database. Without it, `/images` |

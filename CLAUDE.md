@@ -81,7 +81,7 @@ src/
 
 ## Content and database
 
-- With `DATABASE_URL`, content comes from the database. Without it, from the repository. There is no other switch.
+- `USE_STATIC_CONTENT=true` shows the content of the repository and ignores the rest: no database, migrations or admin API. Otherwise content comes from the database in `DATABASE_URL`, or from the repository if there is none.
 - A **build** that cannot reach the database uses the repository, with a warning. Missing tables and published rows with missing data still fail it. The fallback never applies to a published page, which keeps its last good version.
 - Pages stay static. Database reads are cached with a tag per type (`CONTENT_TAGS`), with a new cache key in every build.
 - Every schema change is a migration made with `db:migrate:dev` and committed. Never edit an applied migration, edit the schema in a dashboard, or use `db push` on a shared database.

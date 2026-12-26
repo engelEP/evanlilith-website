@@ -11,6 +11,7 @@ const VARIABLES = [
   "INSTAGRAM_URL",
   "FACEBOOK_URL",
   "TIKTOK_URL",
+  "USE_STATIC_CONTENT",
   "DATABASE_URL",
   "DATABASE_CA_CERT",
   "STORAGE_PUBLIC_URL",
@@ -56,6 +57,7 @@ describe("env", () => {
     ["WHATSAPP_NUMBER", "+1 000"],
     ["CONTACT_EMAIL", "hello"],
     ["INSTAGRAM_URL", "http://example.com"],
+    ["USE_STATIC_CONTENT", "yes"],
   ])("rejects an invalid %s", async (name, value) => {
     vi.stubEnv(name, value);
 
@@ -74,6 +76,24 @@ describe("env", () => {
 
     expect(env.databaseUrl).toContain("localhost:6543");
     expect(env.storagePublicUrl).toBe("https://cdn.example.com/photos");
+  });
+
+  it("ignores the database and the admin API with USE_STATIC_CONTENT", async () => {
+    vi.stubEnv("USE_STATIC_CONTENT", "true");
+    vi.stubEnv("DATABASE_URL", "not even valid");
+    vi.stubEnv("ADMIN_USER_ID", "not even valid");
+
+    const env = await loadEnv();
+
+    expect(env.databaseUrl).toBeUndefined();
+    expect(env.cms).toBeUndefined();
+  });
+
+  it("uses the database with USE_STATIC_CONTENT off", async () => {
+    vi.stubEnv("USE_STATIC_CONTENT", "false");
+    vi.stubEnv("DATABASE_URL", "postgresql://user:pass@localhost:6543/site");
+
+    expect((await loadEnv()).databaseUrl).toContain("localhost:6543");
   });
 
   it("never repeats a connection string in an error", async () => {

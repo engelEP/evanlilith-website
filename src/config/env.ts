@@ -55,11 +55,26 @@ function readSiteUrl(): string {
   return new URL(url).origin;
 }
 
+/** Whether to show the content of the repository, whatever else is set. */
+function readUseStaticContent(): boolean {
+  const value = readValid(
+    "USE_STATIC_CONTENT",
+    (text) => text === "true" || text === "false",
+    "true or false",
+  );
+
+  return value === "true";
+}
+
 /**
  * With a value, the content comes from the database. Without one, from the
  * repository. The message never holds the value: it has a password.
  */
 function readDatabaseUrl(): string | undefined {
+  if (readUseStaticContent()) {
+    return undefined;
+  }
+
   return readValid(
     "DATABASE_URL",
     isDatabaseUrl,
