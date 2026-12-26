@@ -27,6 +27,7 @@ export const CONTENT_TAGS = {
   products: "products",
   categories: "categories",
   gallery: "gallery",
+  settings: "settings",
 } as const;
 
 /** Grounds of a collection panel. */

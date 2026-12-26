@@ -122,6 +122,15 @@ async function discard(removal: Promise<void>): Promise<void> {
   });
 }
 
+/** Every photo, newest first, to choose from. */
+export async function listImages(): Promise<ImageResponse[]> {
+  const rows = await getDb().image.findMany({
+    orderBy: [{ createdAt: "desc" }, { path: "asc" }],
+  });
+
+  return rows.map(toImageResponse);
+}
+
 export async function updateImage(
   id: string,
   { alt }: ImageUpdate,

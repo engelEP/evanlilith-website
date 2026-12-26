@@ -52,7 +52,9 @@ If Node.js 26 fails with `libatomic.so.1: cannot open shared object file` on Deb
 
 ## Update content
 
-With `CONTENT_SOURCE=static`, the site shows these files. With `database`, products, collections and the gallery come from the database; the hero photo, the About photo and the logo still come from the repository.
+With `CONTENT_SOURCE=database`, products, collections, gallery, contact and main texts are edited through the admin API, and the contact variables count only until the first edit of the settings. The hero photo, the About photo and the logo always come from the repository.
+
+With `static`, edit these files:
 
 | What                | Where                                      |
 | ------------------- | ------------------------------------------ |

@@ -24,12 +24,16 @@ import {
 } from "vitest";
 
 import {
+  categoryListResponse,
+  categoryResponse,
   type ImageResponse,
+  imageListResponse,
   imageResponse,
   type ProductListResponse,
   productListResponse,
   type ProductResponse,
   productResponse,
+  settingsResponse,
   uploadResponse,
 } from "@/contracts/admin-v1";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -42,7 +46,10 @@ import { runPrisma } from "../../scripts/lib/prisma-cli";
 const revalidateTag = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", () => ({ revalidateTag }));
+vi.mock("next/cache", () => ({
+  revalidateTag,
+  unstable_cache: <T>(read: T) => read,
+}));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
 const API_FOLDER = "src/app/api";
@@ -305,7 +312,7 @@ describe("admin API", () => {
         }
       }
 
-      expect(routes.length).toBeGreaterThanOrEqual(9);
+      expect(routes.length).toBeGreaterThanOrEqual(13);
       expect(open).toEqual(["GET admin/v1/config"]);
     });
 
@@ -837,6 +844,182 @@ describe("admin API", () => {
       });
       expect(JSON.stringify(logged.mock.calls)).toContain("[key]");
       expect(JSON.stringify(logged.mock.calls)).not.toContain(SECRET_KEY);
+    });
+  });
+
+  describe("collections", () => {
+    async function collections() {
+      const response = await call("GET", "categories");
+
+      return categoryListResponse.parse(await response.json()).categories;
+    }
+
+    it("are created, edited, ordered and deleted", async () => {
+      const [first] = await collections();
+      const photos = (await db.image.findMany({ take: 3 })).map(({ id }) => id);
+      const created = await call("POST", "categories", {
+        body: {
+          name: { es: "Navidad", en: "Christmas" },
+          description: { es: "De fiesta.", en: "Festive." },
+          theme: "MIST",
+          imageIds: photos.slice(0, 2),
+        },
+      });
+      const { id } = categoryResponse.parse(await created.json());
+
+      expect(created.status).toBe(201);
+      expect((await collections()).at(-1)).toMatchObject({
+        id,
+        slug: "navidad",
+      });
+
+      const edited = categoryResponse.parse(
+        await (
+          await call("PATCH", "categories/[id]", {
+            id,
+            body: { theme: "PETAL", imageIds: photos.toReversed() },
+          })
+        ).json(),
+      );
+
+      expect(edited).toMatchObject({
+        theme: "PETAL",
+        name: { es: "Navidad", en: "Christmas" },
+      });
+      expect(edited.images.map((image) => image.id)).toEqual(
+        photos.toReversed(),
+      );
+      // Products show the name of their collection.
+      expect(revalidateTag.mock.calls.slice(-2).map(([tag]) => tag)).toEqual([
+        "categories",
+        "products",
+      ]);
+
+      const ids = (await collections()).map((item) => item.id).toReversed();
+
+      expect(
+        (await call("PUT", "categories/order", { body: { ids } })).status,
+      ).toBe(200);
+      expect((await collections()).map((item) => item.id)).toEqual(ids);
+
+      expect((await call("DELETE", "categories/[id]", { id })).status).toBe(
+        200,
+      );
+      expect((await call("DELETE", "categories/[id]", { id })).status).toBe(
+        404,
+      );
+      expect(
+        await errorOf(
+          await call("DELETE", "categories/[id]", { id: first?.id }),
+        ),
+      ).toMatchObject({ status: 409, fields: { id: "IN_USE" } });
+    });
+
+    it("are never left incomplete", async () => {
+      const [first] = await collections();
+      const image = first?.images[0]?.id ?? "";
+
+      for (const body of [
+        { name: { es: "Solo" } },
+        { imageIds: [] },
+        { imageIds: [image, image] },
+        { imageIds: [UNKNOWN_ID] },
+        { theme: "GOLD" },
+      ]) {
+        const response = await call("PATCH", "categories/[id]", {
+          id: first?.id,
+          body,
+        });
+
+        expect(response.status).toBe(400);
+      }
+
+      expect((await collections())[0]).toEqual(first);
+    });
+  });
+
+  describe("gallery", () => {
+    it("is replaced as a whole, or not at all", async () => {
+      const photos = imageListResponse
+        .parse(await (await call("GET", "images")).json())
+        .images.map(({ id }) => id)
+        .slice(0, 4);
+      const replaced = await call("PUT", "gallery", {
+        body: { imageIds: photos },
+      });
+
+      expect(
+        imageListResponse
+          .parse(await replaced.json())
+          .images.map(({ id }) => id),
+      ).toEqual(photos);
+
+      const refused = await call("PUT", "gallery", {
+        body: { imageIds: [...photos, UNKNOWN_ID] },
+      });
+      const after = await call("GET", "gallery");
+
+      expect(refused.status).toBe(400);
+      expect(imageListResponse.parse(await after.json()).images).toHaveLength(
+        4,
+      );
+    });
+  });
+
+  describe("settings", () => {
+    async function read() {
+      return settingsResponse.parse(
+        await (await call("GET", "settings")).json(),
+      );
+    }
+
+    it("start from what the site shows, and keep it on the first edit", async () => {
+      vi.resetModules();
+      vi.stubEnv("WHATSAPP_NUMBER", "10000000000");
+
+      const before = await read();
+
+      expect(await db.siteSettings.count()).toBe(0);
+      expect(before.contact.whatsappNumber).toBe("10000000000");
+      expect(before.texts.heroTitle.es).toContain("Arte floral");
+
+      const response = await call("PATCH", "settings", {
+        body: {
+          contact: { instagramUrl: "https://instagram.com/example" },
+          texts: { aboutText: { es: "Hola", en: "Hello" } },
+        },
+      });
+
+      expect(await response.json()).toEqual({
+        contact: {
+          ...before.contact,
+          instagramUrl: "https://instagram.com/example",
+        },
+        texts: { ...before.texts, aboutText: { es: "Hola", en: "Hello" } },
+      });
+
+      // From here on the variables no longer count.
+      vi.resetModules();
+      vi.stubEnv("WHATSAPP_NUMBER", "");
+      expect((await read()).contact.whatsappNumber).toBe("10000000000");
+
+      await call("PATCH", "settings", {
+        body: { contact: { whatsappNumber: null } },
+      });
+      expect((await read()).contact.whatsappNumber).toBeNull();
+      expect(await db.siteSettings.count()).toBe(1);
+    });
+
+    it.each([
+      { contact: { instagramUrl: "javascript:alert(1)" } },
+      { contact: { facebookUrl: "http://facebook.com/x" } },
+      { contact: { whatsappNumber: "+1 000" } },
+      { contact: { email: "nobody" } },
+      { texts: { heroTitle: { es: "Solo" } } },
+      { other: true },
+      {},
+    ])("refuse %j", async (body) => {
+      expect((await call("PATCH", "settings", { body })).status).toBe(400);
     });
   });
 });

@@ -93,6 +93,7 @@ src/
 - Every endpoint is built with `adminRoute` from `server/http/admin-route.ts`. It checks the settings, the session, the size and the shape of the request, in that order. `isPublic` is only for `/config`. A test calls every route file without a session.
 - A valid session is not enough: the user must be `ADMIN_USER_ID`.
 - Throw `ApiError` for answers the client should see. Anything else becomes a `500` without detail, and is logged without credentials.
+- Contact channels and the hero and About texts come from `getSiteSettings`. Components never read those from the environment or the dictionary directly.
 - After a write, call `refreshSite` with every tag that shows the changed row.
 - Uploaded files are never published as they are: `server/images/process-photo.ts` draws them again, which removes the metadata of the phone.
 - `contracts/` depends on zod only and changes only in compatible ways: an installed app cannot be updated by force.

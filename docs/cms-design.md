@@ -1,6 +1,6 @@
 # CMS design
 
-Status: **approved**. Phases 1 to 3 are implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
+Status: **approved**. Phases 1, 2, 3 and 5 are implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
 
 One person edits the site's content from an Android phone. The admin interface is a separate Expo app. The public site stays static, and this repository gains a private API.
 
@@ -153,6 +153,23 @@ model GalleryItem {
   position Int
   image    Image  @relation(fields: [imageId], references: [id], onDelete: Restrict)
 }
+
+/// One row at most. Without it, the site uses its variables and dictionaries.
+model SiteSettings {
+  id             Int      @id
+  whatsappNumber String?
+  contactEmail   String?
+  instagramUrl   String?
+  facebookUrl    String?
+  tiktokUrl      String?
+  heroTitleEs    String
+  heroTitleEn    String
+  heroTextEs     String
+  heroTextEn     String
+  aboutTextEs    String
+  aboutTextEn    String
+  updatedAt      DateTime @updatedAt
+}
 ```
 
 Rules checked by the API:
@@ -162,7 +179,9 @@ Rules checked by the API:
 - Products are archived, not deleted.
 - The slug comes from the Spanish name when the product is created, and never changes.
 
-Contact channels and the main texts are added in the last phase, as a single settings row. Until then they stay in environment variables and dictionaries.
+Collections have no drafts, so they are always complete, with one to three photos.
+
+`SiteSettings` has one row at most, with the contact channels, the hero title and text, and the About text. Until the first edit there is no row, and the site uses its environment variables and dictionaries. The first edit saves everything the site was showing together with the change, and from then on the contact variables no longer count.
 
 ### What changes in the site
 
@@ -183,8 +202,12 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 | `GET /products/:id` | Read one |
 | `PATCH /products/:id` | Edit any field, including `status` |
 | `PUT /products/order` | Save the order: the full list of ids |
-| `GET /categories`, `PATCH /categories/:id` | Read and edit collections |
+| `GET /categories`, `POST /categories` | List and create collections |
+| `PATCH /categories/:id`, `DELETE /categories/:id` | Edit, or delete one without products |
+| `PUT /categories/order` | Save the order |
 | `GET /gallery`, `PUT /gallery` | Read and replace the ordered list |
+| `GET /images` | Every photo, to choose from |
+| `GET /settings`, `PATCH /settings` | Contact channels, and the hero and About texts |
 | `POST /uploads` | One-time URL to upload a photo |
 | `POST /images` | Turn an upload into a photo of the site |
 | `PATCH /images/:id` | Edit its alt text |
@@ -208,7 +231,7 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 
 The API works only with `CONTENT_SOURCE=database` and its variables set. Otherwise every endpoint answers `503` with the code `CMS_DISABLED`: editing would have no visible effect.
 
-A write refreshes every tag that shows the changed row. Products show the name of their collection and their photo, so a change to a collection also refreshes `products`, and a change to a photo refreshes all three.
+A write refreshes every tag that shows the changed row. Products show the name of their collection and their photo, so a change to a collection also refreshes `products`, and a change to a photo refreshes all of them.
 
 The rules for publishing live in one module, used by the API to answer which fields are missing and by the site to refuse a broken row.
 
@@ -234,7 +257,7 @@ The accessors in `src/data/` keep their role: components do not learn where cont
 
 - `CONTENT_SOURCE` chooses where content comes from: `static`, the content in the repository, or `database`. It is explicit: with `database`, a missing or unreachable database fails the build and never falls back in silence.
 - `static` is the default. It lets the project build without a database, on a new computer or while Supabase is unavailable, and it is also what the seed loads.
-- Reads are cached with a tag per content type: `products`, `categories`, `gallery`. The cache key includes a value that is new in every build, because Next.js keeps these entries across builds and deployments.
+- Reads are cached with a tag per content type: `products`, `categories`, `gallery`, `settings`. The cache key includes a value that is new in every build, because Next.js keeps these entries across builds and deployments.
 - After a successful write, the API calls `revalidateTag(tag, "max")` and then requests `/` and `/en` of the same deployment, so that the refresh is already done when the next visitor arrives.
 - If the database is unreachable, visitors keep getting the last good page. Editing and new deployments fail until it returns.
 

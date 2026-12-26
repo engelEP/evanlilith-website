@@ -6,6 +6,7 @@ import type { PanelTheme } from "@/constants";
 import type { Locale } from "@/i18n/config";
 import type {
   Category,
+  ContactSettings,
   GalleryItem,
   ImageAsset,
   Price,
@@ -44,6 +45,15 @@ export interface CategoryRecord {
 
 export interface GalleryRecord {
   image: ImageRecord;
+}
+
+export interface SettingsRecord {
+  contact: ContactSettings;
+  texts: {
+    heroTitle: LocalizedText;
+    heroText: LocalizedText;
+    aboutText: LocalizedText;
+  };
 }
 
 export function resolveImage(

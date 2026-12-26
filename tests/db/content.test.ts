@@ -53,6 +53,7 @@ async function accessors(database?: string) {
     ...(await import("@/data/products")),
     ...(await import("@/data/categories")),
     ...(await import("@/data/gallery")),
+    ...(await import("@/data/settings")),
   };
 }
 
@@ -64,6 +65,7 @@ async function readAll(database?: string) {
       products: await data.getFeaturedProducts(locale),
       categories: await data.getCategories(locale),
       gallery: await data.getGalleryItems(locale),
+      settings: await data.getSiteSettings(locale),
     })),
   );
 }
@@ -133,6 +135,19 @@ describe("content in Postgres", () => {
   });
 
   it("moves everything to another database", async () => {
+    await source.siteSettings.create({
+      data: {
+        id: 1,
+        whatsappNumber: "10000000000",
+        heroTitleEs: "Título",
+        heroTitleEn: "Title",
+        heroTextEs: "Texto",
+        heroTextEn: "Text",
+        aboutTextEs: "Sobre",
+        aboutTextEn: "About",
+      },
+    });
+
     const first = path.join(folder, "first");
     const second = path.join(folder, "second");
     const photos = localStorage(path.join(folder, "bucket"));

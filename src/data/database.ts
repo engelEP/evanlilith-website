@@ -12,6 +12,7 @@ import {
   toCategoryRecord,
   toGalleryRecord,
   toProductRecord,
+  toSettingsRecord,
 } from "@/data/rows";
 import { describeDatabaseUrl, redactError } from "@/lib/database-url";
 import { getDb } from "@/server/db/client";
@@ -74,4 +75,13 @@ export const readGallery = cached(CONTENT_TAGS.gallery, async () => {
   );
 
   return rows.map(toGalleryRecord);
+});
+
+/** Nothing until the first edit. */
+export const readSettings = cached(CONTENT_TAGS.settings, async () => {
+  const row = await query(CONTENT_TAGS.settings, () =>
+    getDb().siteSettings.findFirst(),
+  );
+
+  return row && toSettingsRecord(row);
 });
