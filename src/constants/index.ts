@@ -14,14 +14,26 @@ export const SECTION_IDS = {
 
 export type SectionId = (typeof SECTION_IDS)[keyof typeof SECTION_IDS];
 
-export const CATEGORY_IDS = {
-  raisedFlowers: "raised-flowers",
-  paintedFlowers: "painted-flowers",
-  landscapes: "landscapes",
-  butterflies: "butterflies",
+/** One cache tag per type of content, to refresh only what changed. */
+export const CONTENT_TAGS = {
+  products: "products",
+  categories: "categories",
+  gallery: "gallery",
+  settings: "settings",
 } as const;
 
-export type CategoryId = (typeof CATEGORY_IDS)[keyof typeof CATEGORY_IDS];
+/** Grounds of a collection panel. */
+export const PANEL_THEMES = {
+  lavender: "lavender",
+  petal: "petal",
+  mist: "mist",
+  outline: "outline",
+} as const;
+
+export type PanelTheme = (typeof PANEL_THEMES)[keyof typeof PANEL_THEMES];
+
+/** Where the photos of the repository are served from. */
+export const LOCAL_IMAGE_BASE = "/images";
 
 export const CONTACT_CHANNEL_IDS = {
   whatsapp: "whatsapp",

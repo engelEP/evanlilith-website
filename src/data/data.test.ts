@@ -1,16 +1,22 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { getCategories } from "@/data/categories";
 import { getGalleryItems, getHeroImage, getProcessImage } from "@/data/gallery";
 import { getFeaturedProducts } from "@/data/products";
 import { locales } from "@/i18n/config";
 
-describe.each(locales)("content in %s", (locale) => {
-  const products = getFeaturedProducts(locale);
-  const categories = getCategories(locale);
+// Next.js resolves this marker itself; outside of it, importing it throws.
+vi.mock("server-only", () => ({}));
+
+describe.each(locales)("content in %s", async (locale) => {
+  const products = await getFeaturedProducts(locale);
+  const categories = await getCategories(locale);
+  const gallery = await getGalleryItems(locale);
+  const hero = getHeroImage(locale);
+  const processImage = getProcessImage(locale);
 
   it("has unique product ids and at least one product", () => {
     const ids = products.map(({ id }) => id);
@@ -29,11 +35,11 @@ describe.each(locales)("content in %s", (locale) => {
 
   it("describes every photo and finds its file", () => {
     const images = [
-      getHeroImage(locale),
-      getProcessImage(locale),
+      hero,
+      processImage,
       ...products.map(({ image }) => image),
       ...categories.flatMap((category) => category.images),
-      ...getGalleryItems(locale).map(({ image }) => image),
+      ...gallery.map(({ image }) => image),
     ];
 
     for (const { src, alt } of images) {

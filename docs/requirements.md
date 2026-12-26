@@ -50,29 +50,33 @@ Order: navbar, hero, featured products, collections, gallery, about, contact, fo
 
 ## 4. Domain contracts
 
-Accessors return copy already resolved for the locale, so components never see translation objects.
+Content accessors are asynchronous and return copy already resolved for the locale, so components never see translation objects. They read the database when `DATABASE_URL` is set, and the repository otherwise.
 
 ```ts
 interface ImageAsset { src: string; alt: string; width: number; height: number }
 
 interface Product {
-  id: string;
+  id: string; // the slug
   name: string;
   description: string;
   image: ImageAsset;
-  category: CategoryId;
+  category: string; // id of its category
   featured: boolean;
   price?: Price; // { amount: number; currency: string }
 }
 
-interface Category { id: CategoryId; name: string; description: string; images: ImageAsset[] }
+type PanelTheme = "lavender" | "petal" | "mist" | "outline";
+
+interface Category { id: string; name: string; description: string; theme: PanelTheme; images: ImageAsset[] }
 
 interface GalleryItem { id: string; image: ImageAsset }
 
 interface ContactChannel { id: ContactChannelId; href: string }
 ```
 
-Provisional categories: raised flowers, painted flowers, landscapes, butterflies.
+Categories are content. The provisional ones are raised flowers, painted flowers, landscapes and butterflies, and `theme` picks the ground of each panel.
+
+From the database, only published and featured products are shown, in their saved order. A published product without a photo or a text in both languages fails the build.
 
 ## 5. Shared carousel
 
@@ -94,10 +98,17 @@ Selecting a product card opens an accessible dialog with the large photo, name, 
 
 ## 6. Environment
 
-All variables are optional and server only. An invalid value fails the build with a clear message.
+All variables are server only, and optional unless said. An invalid value fails the build with a clear message that never repeats a secret.
 
 | Variable | Format |
 |---|---|
+| `DATABASE_URL` | `postgresql://` connection string. Without it, the content of the repository is used |
+| `DATABASE_CA_CERT` | PEM text of the certificate authority of the database |
+| `STORAGE_PUBLIC_URL` | `https` base address of the photos in the database. Without it, `/images` |
+| `SUPABASE_URL` | `https` project URL. Required by the admin API |
+| `SUPABASE_SECRET_KEY` | `sb_secret_…`. Secret: required by the admin API, and by export and import with a bucket |
+| `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+| `ADMIN_USER_ID` | UUID of the only user the admin API accepts |
 | `SITE_URL` | Absolute URL. Falls back to `VERCEL_PROJECT_PRODUCTION_URL`, then `http://localhost:3000` |
 | `WHATSAPP_NUMBER` | Digits only, with country code |
 | `CONTACT_EMAIL` | Email address |

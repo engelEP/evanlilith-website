@@ -11,6 +11,13 @@ const VARIABLES = [
   "INSTAGRAM_URL",
   "FACEBOOK_URL",
   "TIKTOK_URL",
+  "DATABASE_URL",
+  "DATABASE_CA_CERT",
+  "STORAGE_PUBLIC_URL",
+  "SUPABASE_URL",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_SECRET_KEY",
+  "ADMIN_USER_ID",
 ];
 
 async function loadEnv() {
@@ -53,5 +60,90 @@ describe("env", () => {
     vi.stubEnv(name, value);
 
     await expect(loadEnv()).rejects.toThrow(name);
+  });
+
+  it("has no database by default", async () => {
+    expect((await loadEnv()).databaseUrl).toBeUndefined();
+  });
+
+  it("reads the database and its photo address", async () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://user:pass@localhost:6543/site");
+    vi.stubEnv("STORAGE_PUBLIC_URL", "https://cdn.example.com/photos/");
+
+    const env = await loadEnv();
+
+    expect(env.databaseUrl).toContain("localhost:6543");
+    expect(env.storagePublicUrl).toBe("https://cdn.example.com/photos");
+  });
+
+  it("never repeats a connection string in an error", async () => {
+    vi.stubEnv("DATABASE_URL", "mysql://user:hunter2@host/site");
+
+    await expect(loadEnv()).rejects.toThrow("DATABASE_URL");
+    await expect(loadEnv()).rejects.not.toThrow("hunter2");
+  });
+
+  it.each([["STORAGE_PUBLIC_URL", "http://cdn.example.com"]])(
+    "rejects an invalid %s",
+    async (name, value) => {
+      vi.stubEnv(name, value);
+
+      await expect(loadEnv()).rejects.toThrow(name);
+    },
+  );
+
+  describe("admin API", () => {
+    const CMS = {
+      DATABASE_URL: "postgresql://user:pass@localhost:6543/site",
+      SUPABASE_URL: "https://ref.supabase.co/",
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_abc",
+      SUPABASE_SECRET_KEY: "sb_secret_abc",
+      STORAGE_PUBLIC_URL: "https://ref.supabase.co/photos",
+      ADMIN_USER_ID: "123e4567-e89b-42d3-a456-426614174000",
+    };
+
+    function stub(values: Partial<typeof CMS>) {
+      for (const [name, value] of Object.entries({ ...CMS, ...values })) {
+        vi.stubEnv(name, value);
+      }
+    }
+
+    it("is on with all its variables", async () => {
+      stub({});
+
+      expect((await loadEnv()).cms).toEqual({
+        supabaseUrl: "https://ref.supabase.co",
+        supabasePublishableKey: CMS.SUPABASE_PUBLISHABLE_KEY,
+        supabaseSecretKey: CMS.SUPABASE_SECRET_KEY,
+        adminUserId: CMS.ADMIN_USER_ID,
+      });
+    });
+
+    it("is off without them, or without a database", async () => {
+      stub({ SUPABASE_PUBLISHABLE_KEY: "", ADMIN_USER_ID: "" });
+      expect((await loadEnv()).cms).toBeUndefined();
+
+      vi.resetModules();
+      stub({ DATABASE_URL: "", ADMIN_USER_ID: "" });
+      expect((await loadEnv()).cms).toBeUndefined();
+    });
+
+    it.each([
+      ["half configured", { ADMIN_USER_ID: "" }],
+      ["without a project", { SUPABASE_URL: "" }],
+      ["without access to the bucket", { SUPABASE_SECRET_KEY: "" }],
+      ["without the address of the photos", { STORAGE_PUBLIC_URL: "" }],
+      ["with plain HTTP", { SUPABASE_URL: "http://ref.supabase.co" }],
+      ["with another id", { ADMIN_USER_ID: "admin" }],
+      [
+        "with a secret key as the public one",
+        { SUPABASE_PUBLISHABLE_KEY: "sb_secret_hunter2" },
+      ],
+    ])("refuses to start %s", async (_case, values) => {
+      stub(values);
+
+      await expect(loadEnv()).rejects.toThrow(/ADMIN|SUPABASE/);
+      await expect(loadEnv()).rejects.not.toThrow("hunter2");
+    });
   });
 });

@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// The connection URL lives in prisma.config.ts.
+datasource db {
+  provider = "postgresql"
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PanelTheme {
+  LAVENDER
+  PETAL
+  MIST
+  OUTLINE
+}
+
+model Image {
+  id        String   @id @default(uuid()) @db.Uuid
+  path      String   @unique
+  width     Int
+  height    Int
+  altEs     String
+  altEn     String
+  createdAt DateTime @default(now())
+
+  products   Product[]
+  categories CategoryImage[]
+  gallery    GalleryItem?
+}
+
+model Category {
+  id            String     @id @default(uuid()) @db.Uuid
+  slug          String     @unique
+  nameEs        String
+  nameEn        String
+  descriptionEs String
+  descriptionEn String
+  theme         PanelTheme
+  position      Int
+  updatedAt     DateTime   @updatedAt
+
+  products Product[]
+  images   CategoryImage[]
+}
+
+model CategoryImage {
+  categoryId String   @db.Uuid
+  imageId    String   @db.Uuid
+  position   Int
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  image      Image    @relation(fields: [imageId], references: [id], onDelete: Restrict)
+
+  @@id([categoryId, imageId])
+}
+
+model Product {
+  id            String        @id @default(uuid()) @db.Uuid
+  slug          String        @unique
+  nameEs        String
+  nameEn        String        @default("")
+  descriptionEs String        @default("")
+  descriptionEn String        @default("")
+  priceAmount   Decimal?      @db.Decimal(10, 2)
+  priceCurrency String?       @db.Char(3)
+  featured      Boolean       @default(true)
+  status        PublishStatus @default(DRAFT)
+  position      Int
+  categoryId    String        @db.Uuid
+  imageId       String?       @db.Uuid
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  image    Image?   @relation(fields: [imageId], references: [id], onDelete: Restrict)
+
+  @@index([status, featured, position])
+}
+
+model GalleryItem {
+  id       String @id @default(uuid()) @db.Uuid
+  imageId  String @unique @db.Uuid
+  position Int
+  image    Image  @relation(fields: [imageId], references: [id], onDelete: Restrict)
+}
+
+/// One row at most. Without it, the site uses its variables and dictionaries.
+model SiteSettings {
+  id             Int      @id
+  whatsappNumber String?
+  contactEmail   String?
+  instagramUrl   String?
+  facebookUrl    String?
+  tiktokUrl      String?
+  heroTitleEs    String
+  heroTitleEn    String
+  heroTextEs     String
+  heroTextEn     String
+  aboutTextEs    String
+  aboutTextEn    String
+  updatedAt      DateTime @updatedAt
+}
