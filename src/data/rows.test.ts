@@ -59,9 +59,9 @@ describe("database rows", () => {
   });
 
   it.each([
-    ["no photo", { image: null }, "no photo"],
-    ["a missing translation", { nameEn: " " }, "Name of product"],
-    ["a missing alt text", { image: { ...image, altEn: "" } }, "Alt text"],
+    ["no photo", { image: null }, "missing: image"],
+    ["a missing translation", { nameEn: " " }, "missing: name.en"],
+    ["a missing alt text", { image: { ...image, altEn: "" } }, "image.alt.en"],
     ["a price without currency", { priceAmount: 10 }, "currency"],
   ])("are rejected with %s", (_case, change, message) => {
     expect(() => toProductRecord({ ...product, ...change })).toThrow(message);

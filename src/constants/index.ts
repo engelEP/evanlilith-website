@@ -14,19 +14,12 @@ export const SECTION_IDS = {
 
 export type SectionId = (typeof SECTION_IDS)[keyof typeof SECTION_IDS];
 
-export const CONTENT_SOURCES = {
-  static: "static",
-  database: "database",
-} as const;
-
-export type ContentSource =
-  (typeof CONTENT_SOURCES)[keyof typeof CONTENT_SOURCES];
-
 /** One cache tag per type of content, to refresh only what changed. */
 export const CONTENT_TAGS = {
   products: "products",
   categories: "categories",
   gallery: "gallery",
+  settings: "settings",
 } as const;
 
 /** Grounds of a collection panel. */

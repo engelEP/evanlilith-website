@@ -52,7 +52,9 @@ If Node.js 26 fails with `libatomic.so.1: cannot open shared object file` on Deb
 
 ## Update content
 
-With `CONTENT_SOURCE=static`, the site shows these files. With `database`, products, collections and the gallery come from the database; the hero photo, the About photo and the logo still come from the repository.
+With `DATABASE_URL` set, products, collections, gallery, contact and main texts are edited through the admin API, and the contact variables count only until the first edit of the settings. The hero photo, the About photo and the logo always come from the repository.
+
+Without it, edit these files:
 
 | What                | Where                                      |
 | ------------------- | ------------------------------------------ |
@@ -76,7 +78,7 @@ To show a price, add `price: { amount: 10, currency: "USD" }` to the product.
 pnpm db:local        # in one terminal; prints DATABASE_URL and DIRECT_URL for .env.local
 pnpm db:migrate
 pnpm db:seed
-CONTENT_SOURCE=database pnpm build
+pnpm build
 ```
 
 Commands print the database they are about to use, and need `--yes` when it is not on this computer.
@@ -102,23 +104,54 @@ Then use two projects, `dev` (also for Vercel previews) and `prod`. For each one
    | `DATABASE_CA_CERT`                    | The whole text of the certificate from the database SSL settings, in double quotes. Supabase signs with its own authority, so it is required |
    | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Project URL and a secret key (`sb_secret_…`) from the API key settings                                                                       |
 
-5. Create the tables and load the content:
+5. Create the tables and load the content. Skip it to start empty: the next step creates the tables.
 
    ```bash
    pnpm db:migrate --yes
    pnpm content:import exports/first --yes
    ```
 
-6. In Vercel, set these variables for **Production** with the values of `prod`, and for **Preview** with those of `dev`. Then redeploy.
+6. In Vercel, set these variables for **Production** with the values of `prod`, and for **Preview** with those of `dev`. Then redeploy: production applies the pending migrations before building (`vercel-build`).
 
    | Variable             | Value                                                                    |
    | -------------------- | ------------------------------------------------------------------------ |
-   | `CONTENT_SOURCE`     | `database`                                                               |
    | `DATABASE_URL`       | **Connect** > transaction pooler (port 6543), with the password as above |
+   | `DIRECT_URL`         | Session pooler (port 5432). Production only, for the migrations          |
    | `DATABASE_CA_CERT`   | The same certificate                                                     |
    | `STORAGE_PUBLIC_URL` | `https://<ref>.supabase.co/storage/v1/object/public/site-images`         |
 
-If the database cannot be read, the build fails instead of showing old content, and Vercel keeps the previous deployment online. To go back to the content of the repository, set `CONTENT_SOURCE=static` and redeploy.
+#### If the database does not answer
+
+- **Published pages** stay as they are: visitors do not use the database.
+- **A new production deployment** stops at the migrations, and Vercel keeps the previous one online.
+- **A preview or local build** applies no migrations. It uses the content of the repository, with a warning in the build log. The site looks for the database about once a minute, when it has visitors, and changes to its content by itself. Until then it can show older texts and prices, or designs that were retired.
+- To deploy while it is down, remove `DATABASE_URL` and redeploy: the site uses the content of the repository, and the admin API is off. The other variables can stay.
+
+This covers a database that is down, paused or refuses the connection. Missing migrations and incomplete rows still fail the build.
+
+### Turn on the admin API
+
+The API at `/api/admin/v1` is off until these variables are set, together with `DATABASE_URL`. In each Supabase project:
+
+1. In **Authentication**, disable new sign-ups and anonymous sign-ins, and make sure the JWT signing keys are asymmetric (ES256 or RS256).
+2. Create the user by hand, with a strong password, and copy its id.
+3. In Vercel, set `ADMIN_USER_ID` to that id, `SUPABASE_URL` to the project URL, `SUPABASE_PUBLISHABLE_KEY` to the publishable key (`sb_publishable_…`) and `SUPABASE_SECRET_KEY` to a secret key (`sb_secret_…`, marked as sensitive), and redeploy. `STORAGE_PUBLIC_URL` must be set too.
+
+To check it, sign in without leaving the password in the shell history:
+
+```bash
+SITE=https://evanlilith-website.vercel.app
+curl -s $SITE/api/admin/v1/config          # the project URL and publishable key
+curl -s $SITE/api/admin/v1/me              # UNAUTHENTICATED
+
+read -r  -p "Project URL: " PROJECT; read -r -p "Publishable key: " KEY
+read -r  -p "Email: " EMAIL; read -rs -p "Password: " PASSWORD; echo
+TOKEN=$(printf '{"email":"%s","password":"%s"}' "$EMAIL" "$PASSWORD" |
+  curl -s "$PROJECT/auth/v1/token?grant_type=password" -H "apikey: $KEY" \
+    -H "Content-Type: application/json" -d @- | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+unset PASSWORD
+curl -s $SITE/api/admin/v1/me -H "Authorization: Bearer $TOKEN"   # your user id
+```
 
 ### Back up
 
@@ -137,12 +170,13 @@ All are server only. `.env.example` describes the formats.
 
 | Variable                                      | Purpose                                                       |
 | --------------------------------------------- | ------------------------------------------------------------- |
-| `CONTENT_SOURCE`                              | `static` (default) or `database`                              |
-| `DATABASE_URL`                                | Connection of the site, required with `database`              |
+| `DATABASE_URL`                                | Connection of the site. Without it, the repository is used    |
 | `DIRECT_URL`                                  | Connection for migrations and content commands                |
 | `DATABASE_CA_CERT`                            | Certificate authority of the database, as PEM text            |
 | `STORAGE_PUBLIC_URL`                          | Base address of the photos. Without it, `/images`             |
-| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`         | Bucket used by export and import                              |
+| `SUPABASE_URL`                                | Project of the admin sign-in, and of the photo bucket         |
+| `SUPABASE_SECRET_KEY`                         | Bucket access: uploads, export and import. Secret             |
+| `SUPABASE_PUBLISHABLE_KEY`, `ADMIN_USER_ID`   | Turn on the admin API                                         |
 | `SITE_URL`                                    | Canonical URL. On Vercel it defaults to the production domain |
 | `WHATSAPP_NUMBER`                             | Contact and product inquiries                                 |
 | `CONTACT_EMAIL`                               | Contact                                                       |

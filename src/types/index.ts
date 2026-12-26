@@ -45,6 +45,23 @@ export interface GalleryItem {
   image: ImageAsset;
 }
 
+/** Contact data. A channel without a value is not shown. */
+export interface ContactSettings {
+  whatsappNumber?: string;
+  contactEmail?: string;
+  instagramUrl?: string;
+  facebookUrl?: string;
+  tiktokUrl?: string;
+}
+
+/** The texts and contact data that can be edited, for one locale. */
+export interface SiteSettings {
+  contact: ContactSettings;
+  heroTitle: string;
+  heroText: string;
+  aboutText: string;
+}
+
 export interface ContactChannel {
   id: ContactChannelId;
   href: string;

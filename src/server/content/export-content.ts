@@ -38,6 +38,7 @@ async function readRows(db: PrismaClient) {
       products: await tx.product.findMany({
         orderBy: [{ position: "asc" }, { id: "asc" }],
       }),
+      settings: await tx.siteSettings.findMany(),
       gallery: await tx.galleryItem.findMany({
         orderBy: [{ position: "asc" }, { id: "asc" }],
       }),
@@ -92,6 +93,10 @@ export async function exportContent(
       updatedAt: row.updatedAt.toISOString(),
     })),
     gallery: rows.gallery,
+    settings: rows.settings.map((row) => ({
+      ...row,
+      updatedAt: row.updatedAt.toISOString(),
+    })),
   });
 
   await writeFile(

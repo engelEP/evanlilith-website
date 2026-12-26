@@ -70,6 +70,24 @@ const product = z.strictObject({
 
 const galleryItem = z.strictObject({ id, imageId: id, position });
 
+const optionalText = z.string().nullable();
+
+const settings = z.strictObject({
+  id: z.int(),
+  whatsappNumber: optionalText,
+  contactEmail: optionalText,
+  instagramUrl: optionalText,
+  facebookUrl: optionalText,
+  tiktokUrl: optionalText,
+  heroTitleEs: z.string(),
+  heroTitleEn: z.string(),
+  heroTextEs: z.string(),
+  heroTextEn: z.string(),
+  aboutTextEs: z.string(),
+  aboutTextEn: z.string(),
+  updatedAt: date,
+});
+
 export const contentExport = z.strictObject({
   version: z.literal(EXPORT_VERSION),
   images: z.array(image),
@@ -77,6 +95,8 @@ export const contentExport = z.strictObject({
   categoryImages: z.array(categoryImage),
   products: z.array(product),
   gallery: z.array(galleryItem),
+  /** Empty until the first edit, and in exports made before it existed. */
+  settings: z.array(settings).max(1).default([]),
 });
 
 export type ContentExport = z.infer<typeof contentExport>;

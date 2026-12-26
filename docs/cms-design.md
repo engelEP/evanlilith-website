@@ -1,6 +1,6 @@
 # CMS design
 
-Status: **approved**. Phase 1 is implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
+Status: **approved**. Phases 1, 2, 3 and 5 are implemented and not yet connected to Supabase. Version facts were checked on 2026-12-25.
 
 One person edits the site's content from an Android phone. The admin interface is a separate Expo app. The public site stays static, and this repository gains a private API.
 
@@ -153,15 +153,35 @@ model GalleryItem {
   position Int
   image    Image  @relation(fields: [imageId], references: [id], onDelete: Restrict)
 }
+
+/// One row at most. Without it, the site uses its variables and dictionaries.
+model SiteSettings {
+  id             Int      @id
+  whatsappNumber String?
+  contactEmail   String?
+  instagramUrl   String?
+  facebookUrl    String?
+  tiktokUrl      String?
+  heroTitleEs    String
+  heroTitleEn    String
+  heroTextEs     String
+  heroTextEn     String
+  aboutTextEs    String
+  aboutTextEn    String
+  updatedAt      DateTime @updatedAt
+}
 ```
 
 Rules checked by the API:
 
 - A product can be a draft with missing texts. To publish, it needs a photo, and its name, description and alt text in both languages.
-- Price and currency are set together or not at all. Without them, the site shows no price, as today.
+- Prices are in USD or NIO, with up to two decimals. Price and currency are set together or not at all. Without them, the site shows no price, as today.
 - Products are archived, not deleted.
+- The slug comes from the Spanish name when the product is created, and never changes.
 
-Contact channels and the main texts are added in the last phase, as a single settings row. Until then they stay in environment variables and dictionaries.
+Collections have no drafts, so they are always complete, with one to three photos.
+
+`SiteSettings` has one row at most, with the contact channels, the hero title and text, and the About text. Until the first edit there is no row, and the site uses its environment variables and dictionaries. The first edit saves everything the site was showing together with the change, and from then on the contact variables no longer count.
 
 ### What changes in the site
 
@@ -182,10 +202,15 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 | `GET /products/:id` | Read one |
 | `PATCH /products/:id` | Edit any field, including `status` |
 | `PUT /products/order` | Save the order: the full list of ids |
-| `GET /categories`, `PATCH /categories/:id` | Read and edit collections |
+| `GET /categories`, `POST /categories` | List and create collections |
+| `PATCH /categories/:id`, `DELETE /categories/:id` | Edit, or delete one without products |
+| `PUT /categories/order` | Save the order |
 | `GET /gallery`, `PUT /gallery` | Read and replace the ordered list |
+| `GET /images` | Every photo, to choose from |
+| `GET /settings`, `PATCH /settings` | Contact channels, and the hero and About texts |
 | `POST /uploads` | One-time URL to upload a photo |
-| `POST /images` | Register an uploaded photo |
+| `POST /images` | Turn an upload into a photo of the site |
+| `PATCH /images/:id` | Edit its alt text |
 
 - Bodies are validated with `zod`. Unknown fields are rejected.
 - Errors share one shape. `code` is stable and the app translates it:
@@ -196,20 +221,30 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 
 | Status | When |
 |---|---|
-| `400` | Invalid body |
+| `400` | Invalid body, query or JSON |
 | `401` / `403` | No valid session / not the administrator |
 | `404` | Not found |
-| `409` | Duplicate slug, or publishing something incomplete |
+| `409` | Publishing something incomplete, or an order that does not list every product |
+| `413` / `415` | Body over 64 KB / not JSON |
+| `503` | The CMS is not configured, or the signing keys or the photo storage cannot be reached |
 | `500` | Unexpected. Logged without tokens or bodies, and the client gets no detail |
+
+The API works only with `DATABASE_URL` and its own variables set. Otherwise every endpoint answers `503` with the code `CMS_DISABLED`: editing would have no visible effect.
+
+A write refreshes every tag that shows the changed row. Products show the name of their collection and their photo, so a change to a collection also refreshes `products`, and a change to a photo refreshes all of them.
+
+The rules for publishing live in one module, used by the API to answer which fields are missing and by the site to refuse a broken row.
 
 There is no CORS: a native app does not need it, and leaving it out stops other websites from calling the API from a browser.
 
 ## 6. Photos
 
 1. The app takes or picks a photo, crops it to 4:5, resizes it to 1600 px on the long side and converts it to JPEG. Re-encoding must also remove the location metadata.
-2. `POST /uploads` returns a one-time URL for a random path. Only JPEG and WebP are accepted.
-3. The app uploads straight to Storage. The file does not pass through Vercel, whose functions accept 4.5 MB by default.
-4. `POST /images` with the path and alt texts. The API reads the stored file, checks its real type and size, and measures it. It does not trust the app's numbers.
+2. `POST /uploads` returns a one-time URL for a random path under `uploads/`. Only JPEG and WebP are accepted.
+3. The app uploads straight to Storage with `PUT`. The file does not pass through Vercel, whose functions accept 4.5 MB by default.
+4. `POST /images` with that path and the alt text in both languages. The API reads the file, up to 5 MB, checks its real type and **draws it again** as an upright JPEG of at most 1600 px. The result goes to a new path under `photos/`, and the upload is deleted.
+
+Drawing it again means that what is published is always a real picture and never carries metadata, whatever the app did. An upload that is never registered stays in `uploads/`: that folder can be emptied at any time.
 
 - Bucket `site-images`: public to read, limited to 5 MB and image types. Only the API can authorize a write.
 - A replaced photo gets a new path, so no cache can serve the old one.
@@ -220,11 +255,12 @@ There is no CORS: a native app does not need it, and leaving it out stops other 
 
 The accessors in `src/data/` keep their role: components do not learn where content comes from. They become `async`, read through Prisma and return the types that exist today, so only `src/app/` has to await them.
 
-- `CONTENT_SOURCE` chooses where content comes from: `static`, the content in the repository, or `database`. It is explicit: with `database`, a missing or unreachable database fails the build and never falls back in silence.
-- `static` is the default. It lets the project build without a database, on a new computer or while Supabase is unavailable, and it is also what the seed loads.
-- Reads are cached with a tag per content type: `products`, `categories`, `gallery`. The cache key includes a value that is new in every build, because Next.js keeps these entries across builds and deployments.
-- After a successful write, the API calls `revalidateTag(tag, "max")` and then requests `/` and `/en`, so that the refresh is already done when the next visitor arrives.
-- If the database is unreachable, visitors keep getting the last good page. Editing and new deployments fail until it returns.
+- `DATABASE_URL` decides where content comes from: the database when it is set, the repository when it is not.
+- A build that cannot reach the database uses the content of the repository, warns, and looks for the database every minute until it answers. It never replaces a published page: the last good version is newer than the repository. Wrong data and missing migrations still fail.
+- The content of the repository lets the project build without a database, on a new computer or while Supabase is unavailable, and it is also what the seed loads.
+- Reads are cached with a tag per content type: `products`, `categories`, `gallery`, `settings`. The cache key includes a value that is new in every build, because Next.js keeps these entries across builds and deployments.
+- After a successful write, the API calls `revalidateTag(tag, "max")` and then requests `/` and `/en` of the same deployment, so that the refresh is already done when the next visitor arrives.
+- If the database is unreachable, visitors keep getting the last good page. Editing fails until it returns, and a new deployment uses the content of the repository.
 
 ## 8. Structure
 
@@ -252,7 +288,7 @@ src/
 - The Expo app copies `contracts/admin-v1.ts` with a script that fails if the copy is out of date. A shared package is not worth it for one file.
 - `/api/admin/v1` only receives compatible changes. An installed app cannot be updated by force, so a breaking change goes to `v2`.
 
-Dependencies of phase 1: `prisma`, `@prisma/client`, `@prisma/adapter-pg`, `zod`, and for development `tsx` and `embedded-postgres`, a real Postgres for tests that needs no Docker. Later phases add `jose` and an image reader for step 4 of photos.
+Dependencies of phase 1: `prisma`, `@prisma/client`, `@prisma/adapter-pg`, `zod`, and for development `tsx` and `embedded-postgres`, a real Postgres for tests that needs no Docker. The API adds `jose` and `sharp`, which Next.js already uses for its images.
 
 ## 9. Environments and secrets
 
@@ -260,19 +296,18 @@ Two Supabase projects, `dev` and `prod`. Vercel previews use `dev`, so a pull re
 
 | Variable | Used by | Secret |
 |---|---|---|
-| `CONTENT_SOURCE` | Site: `static` or `database` | No |
 | `DATABASE_URL` | Site and API: transaction pooler, port 6543 | Yes |
 | `DIRECT_URL` | Migrations and content commands: session pooler, port 5432 | Yes |
 | `DATABASE_CA_CERT` | Every remote connection: Supabase signs its certificates with its own authority | No |
 | `SUPABASE_URL` | Export and import; later the API, for sign-in keys and uploads | No |
-| `SUPABASE_SECRET_KEY` | Export and import; later the API, only to authorize uploads | **Yes** |
+| `SUPABASE_SECRET_KEY` | Export and import; the API, for uploads | **Yes** |
 | `ADMIN_USER_ID` | API | No, but server only |
 | `SUPABASE_PUBLISHABLE_KEY` | API, served by `GET /config` | No, it is made to be public |
 | `STORAGE_PUBLIC_URL` | Site: base address of the photos. Without it, `/images` | No |
 
 - This repository is **public**. Secrets live in Vercel and `.env.local`, the variables of the site are validated in `src/config/env.ts`, and those only commands use in `scripts/`.
 - The app contains only the API address, and gets the Supabase URL and publishable key from `GET /config`. Changing project does not require a new APK, and there is no secret to extract.
-- Production migrations run by hand, after an export, with `pnpm db:migrate --yes`, before merging. The command verifies the server's certificate, and `db:migrate:dev` refuses remote databases, because Prisma may offer to reset them. Each one must work with the code already deployed.
+- Production migrations run in every production deployment on Vercel, before the build (`vercel-build`). If one fails, or the database does not answer, the deployment stops and the previous one stays online. Export the content before merging a delicate one. `pnpm db:migrate --yes` does the same by hand. The command verifies the server's certificate, and `db:migrate:dev` refuses remote databases, because Prisma may offer to reset them. Each one must work with the code already deployed.
 
 ### Moving to another database
 
@@ -290,6 +325,7 @@ Supabase may pause or close a project, so losing it must cost an afternoon, not 
 Rules that keep this true:
 
 - Every schema change is a migration created with `prisma migrate dev` and committed. The schema is never edited in the Supabase dashboard, and `db push` is not used on shared databases.
+- Row level security is on in every table, without policies: only the owner, which is the user of the site, can use them.
 - Migrations contain plain Postgres only: no references to Supabase's `auth` or `storage` schemas, extensions or policies.
 - An applied migration is never edited. A mistake is fixed with a new one.
 - The database stores photo paths, never full URLs. The address of the bucket comes from the environment.
@@ -334,5 +370,5 @@ Security tests required in phase 2: no token, expired token, wrong signature, wr
 ## 12. Open questions
 
 1. Supabase region: the one closest to the Vercel functions, which should be checked first.
-2. Currency for prices.
+2. Currency for prices: USD and NIO are allowed until the owner decides.
 3. Who creates the Supabase account, so that the business owns it.
