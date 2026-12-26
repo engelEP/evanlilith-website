@@ -4,7 +4,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { env } from "@/config/env";
-import { CONTENT_SOURCES, LOCAL_IMAGE_BASE } from "@/constants";
+import { LOCAL_IMAGE_BASE } from "@/constants";
 import { DatabaseUnavailableError } from "@/data/unavailable";
 
 /** How soon a page built with the fallback looks for the database again. */
@@ -31,7 +31,7 @@ export async function fromSource<T>(
 ): Promise<Source<T>> {
   const fallback = { records: repository, imageBase: LOCAL_IMAGE_BASE };
 
-  if (env.contentSource === CONTENT_SOURCES.static) {
+  if (env.databaseUrl === undefined) {
     return fallback;
   }
 
@@ -46,11 +46,7 @@ export async function fromSource<T>(
      * the error has to reach Next.js, which then keeps the last good page:
      * newer than the content of the repository.
      */
-    if (
-      !(error instanceof DatabaseUnavailableError) ||
-      !env.contentFallback ||
-      !env.isBuild
-    ) {
+    if (!(error instanceof DatabaseUnavailableError) || !env.isBuild) {
       throw error;
     }
 

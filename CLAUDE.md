@@ -81,10 +81,12 @@ src/
 
 ## Content and database
 
-- `CONTENT_SOURCE` is `static` (default) or `database`. With `database`, a failed read or a published row with missing data fails the build.
-- `CONTENT_FALLBACK=static` lets a **build** use the repository when the database does not answer, with a warning. It never applies to a published page, which keeps its last good version.
+- With `DATABASE_URL`, content comes from the database. Without it, from the repository. There is no other switch.
+- A **build** that cannot reach the database uses the repository, with a warning. Missing tables and published rows with missing data still fail it. The fallback never applies to a published page, which keeps its last good version.
 - Pages stay static. Database reads are cached with a tag per type (`CONTENT_TAGS`), with a new cache key in every build.
 - Every schema change is a migration made with `db:migrate:dev` and committed. Never edit an applied migration, edit the schema in a dashboard, or use `db push` on a shared database.
+- Every production deployment on Vercel applies the pending migrations before it builds (`vercel-build`). The published version runs on the new tables until the build ends, so each migration must work with the previous code: add first, remove in a later deployment.
+- Every table has row level security on, without policies. A migration that creates a table enables it.
 - Migrations are plain Postgres: no Supabase `auth` or `storage` schemas, extensions or policies.
 - The database stores photo paths, never URLs. Only `server/storage/` knows Supabase.
 - A change to the tables also changes `server/content/` (export format, import and seed). Bump the export version if old exports stop loading.

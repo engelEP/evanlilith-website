@@ -10,12 +10,10 @@ const REPOSITORY = ["repository"];
 
 async function read(
   failure: "none" | "unavailable" | "data",
-  { fallback = "static", phase = BUILD } = {},
+  { phase = BUILD } = {},
 ) {
   vi.resetModules();
-  vi.stubEnv("CONTENT_SOURCE", "database");
   vi.stubEnv("DATABASE_URL", "postgresql://user:pass@localhost:1/site");
-  vi.stubEnv("CONTENT_FALLBACK", fallback);
   vi.stubEnv("NEXT_PHASE", phase);
 
   const { fromSource } = await import("@/data/source");
@@ -53,8 +51,7 @@ describe("the fallback", () => {
     await expect(read("unavailable", { phase: "" })).rejects.toThrow("down");
   });
 
-  it("does not hide wrong data, and has to be asked for", async () => {
+  it("does not hide wrong data", async () => {
     await expect(read("data")).rejects.toThrow("incomplete row");
-    await expect(read("unavailable", { fallback: "" })).rejects.toThrow("down");
   });
 });

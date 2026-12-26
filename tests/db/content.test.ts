@@ -42,7 +42,6 @@ async function migratedDatabase(name: string) {
 /** The accessors, as a build with these variables would load them. */
 async function accessors(database?: string) {
   vi.resetModules();
-  vi.stubEnv("CONTENT_SOURCE", database ? "database" : "static");
   vi.stubEnv("DATABASE_URL", database ? postgres.url(database) : "");
   vi.stubEnv("STORAGE_PUBLIC_URL", "");
 
@@ -89,6 +88,15 @@ describe("content in Postgres", () => {
 
   it("reads the same as the repository, in both languages", async () => {
     expect(await readAll("source")).toEqual(await readAll());
+  });
+
+  it("protects every table with row level security", async () => {
+    const db = await migratedDatabase("rls");
+    const open = await db.$queryRaw`
+      SELECT tablename FROM pg_tables
+      WHERE schemaname = 'public' AND NOT rowsecurity`;
+
+    expect(open).toEqual([]);
   });
 
   it("refuses to seed twice", async () => {

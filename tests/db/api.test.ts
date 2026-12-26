@@ -280,7 +280,6 @@ describe("admin API", () => {
     revalidateTag.mockClear();
     logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.stubEnv("SITE_URL", "https://site.example");
-    vi.stubEnv("CONTENT_SOURCE", "database");
     vi.stubEnv("DATABASE_URL", postgres.url());
     vi.stubEnv("SUPABASE_URL", authUrl);
     vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
@@ -444,7 +443,7 @@ describe("admin API", () => {
 
     it("is closed when the CMS is not set up", async () => {
       vi.resetModules();
-      vi.stubEnv("CONTENT_SOURCE", "static");
+      vi.stubEnv("DATABASE_URL", "");
 
       const answers = [
         await call("GET", "config", { authorization: null }),
