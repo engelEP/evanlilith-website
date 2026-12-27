@@ -1,7 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 
 import { ContactLinks } from "@/components/common/contact-links";
+import { PageLink } from "@/components/common/page-link";
 import { navigationPages } from "@/config/navigation";
 import { SITE } from "@/config/site";
 import type { Locale, PageId } from "@/i18n/config";
@@ -43,12 +43,12 @@ export function Footer({ locale, page, dictionary, channels }: FooterProps) {
               <ul className="md:flex md:flex-wrap md:justify-end md:gap-x-7">
                 {links.map(({ href, label }) => (
                   <li key={href}>
-                    <Link
+                    <PageLink
                       href={href}
                       className="link-underline inline-flex min-h-11 items-center rounded-md"
                     >
                       {label}
-                    </Link>
+                    </PageLink>
                   </li>
                 ))}
               </ul>

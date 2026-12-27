@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 
+import { PageLink } from "@/components/common/page-link";
 import { HeaderShell } from "@/components/layout/header-shell";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { MobileMenu } from "@/components/layout/mobile-menu";
@@ -40,7 +40,7 @@ export function Navbar({ locale, page, dictionary }: NavbarProps) {
           "flex h-full items-center justify-between gap-2 px-[min(1.25rem,5vw)] sm:gap-3",
         )}
       >
-        <Link
+        <PageLink
           href={localePath(locale)}
           className="min-w-0 rounded-md lg:shrink-0"
         >
@@ -53,7 +53,7 @@ export function Navbar({ locale, page, dictionary }: NavbarProps) {
             // Gives way first on narrow screens with large text.
             className="h-auto max-h-12 w-auto max-w-full lg:h-14 lg:max-h-none xl:h-16"
           />
-        </Link>
+        </PageLink>
 
         <PageNav
           label={nav.label}

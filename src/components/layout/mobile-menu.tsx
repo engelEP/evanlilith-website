@@ -1,9 +1,9 @@
 "use client";
 
 import { MenuIcon } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { PageLink } from "@/components/common/page-link";
 import { useCloseOnLink } from "@/components/common/use-close-on-link";
 import { useCurrentSection } from "@/components/layout/use-current-section";
 import { Button } from "@/components/ui/button";
@@ -86,13 +86,13 @@ export function MobileMenu({
             <ul className="divide-y">
               {pages.map(({ href, label, isCurrent, sections }) => (
                 <li key={href} data-menu-item className="py-1">
-                  <Link
+                  <PageLink
                     href={href}
                     aria-current={isCurrent ? "page" : undefined}
                     className="flex min-h-13 pressable items-center rounded-md font-heading text-xl font-medium aria-[current]:text-link"
                   >
                     {label}
-                  </Link>
+                  </PageLink>
                   {sections.length > 0 ? (
                     <ul className="mb-2 border-l-2 pl-4">
                       {sections.map((section) => (
