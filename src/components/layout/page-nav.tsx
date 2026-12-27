@@ -1,9 +1,9 @@
 "use client";
 
 import { ChevronDownIcon } from "lucide-react";
-import Link from "next/link";
 import { type FocusEvent, type KeyboardEvent, useId, useState } from "react";
 
+import { PageLink } from "@/components/common/page-link";
 import { useCurrentSection } from "@/components/layout/use-current-section";
 import { cn } from "@/lib/utils";
 import type { NavPage } from "@/types";
@@ -46,13 +46,13 @@ function PageItem({
   const current = useCurrentSection(sections.map((section) => section.href));
   const close = () => setOpen(false);
   const link = (
-    <Link
+    <PageLink
       href={href}
       aria-current={isCurrent ? "page" : undefined}
       className="link-underline inline-flex min-h-11 items-center rounded-md font-medium"
     >
       {label}
-    </Link>
+    </PageLink>
   );
 
   if (sections.length === 0) {
