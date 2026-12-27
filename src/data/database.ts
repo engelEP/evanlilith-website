@@ -8,6 +8,7 @@ import { unstable_cache } from "next/cache";
 
 import { env } from "@/config/env";
 import { CONTENT_TAGS } from "@/constants";
+import { FEATURED_MAX } from "@/contracts/admin-v1";
 import {
   toCategoryRecord,
   toGalleryRecord,
@@ -46,6 +47,7 @@ export const readProducts = cached(CONTENT_TAGS.products, async () => {
     getDb().product.findMany({
       where: { status: "PUBLISHED", featured: true },
       orderBy: [{ position: "asc" }, { slug: "asc" }],
+      take: FEATURED_MAX,
       include: { image: true, category: { select: { slug: true } } },
     }),
   );

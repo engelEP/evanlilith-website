@@ -26,10 +26,13 @@ import {
 import {
   categoryListResponse,
   categoryResponse,
+  FEATURED_MAX,
   type ImageResponse,
   imageListResponse,
+  imagePageResponse,
   imageResponse,
   type ProductListResponse,
+  productPageResponse,
   productListResponse,
   type ProductResponse,
   productResponse,
@@ -146,6 +149,12 @@ async function product(response: Response): Promise<ProductResponse> {
 
 async function list(query = ""): Promise<ProductListResponse["products"]> {
   const response = await call("GET", "products", { query });
+
+  return productListResponse.parse(await response.json()).products;
+}
+
+async function featured(): Promise<ProductListResponse["products"]> {
+  const response = await call("GET", "products/featured");
 
   return productListResponse.parse(await response.json()).products;
 }
@@ -545,17 +554,137 @@ describe("admin API", () => {
   });
 
   describe("products", () => {
-    it("are listed in order, by status", async () => {
+    it("are listed by status, and the featured ones in order", async () => {
       expect(await list()).toHaveLength(8);
-      expect((await list())[0]).toMatchObject({
+      expect((await featured())[0]).toMatchObject({
         slug: "butterfly",
         status: "PUBLISHED",
-        image: { url: `${PHOTOS_URL}/nail-butterfly.jpg` },
+        image: {
+          url: `${PHOTOS_URL}/nail-butterfly.jpg`,
+          thumbnailUrl: expect.stringMatching(
+            /\/_next\/image\?url=https%3A%2F%2Fphotos\.example%2F.+&w=384&q=75$/,
+          ),
+        },
       });
       expect(await list("?status=DRAFT")).toEqual([]);
-      expect(
-        (await call("GET", "products", { query: "?status=x" })).status,
-      ).toBe(400);
+
+      for (const query of ["?status=x", "?limit=0", "?limit=61", "?cursor=x"]) {
+        expect((await call("GET", "products", { query })).status).toBe(400);
+      }
+    });
+
+    it("come in pages, without repeating or missing any", async () => {
+      const ids: string[] = [];
+      let cursor: string | null = null;
+
+      do {
+        const query: string = cursor ? `?limit=3&cursor=${cursor}` : "?limit=3";
+        const page = productPageResponse.parse(
+          await (await call("GET", "products", { query })).json(),
+        );
+
+        ids.push(...page.products.map(({ id }) => id));
+        cursor = page.nextCursor;
+      } while (cursor);
+
+      expect(ids).toHaveLength(8);
+      expect(new Set(ids).size).toBe(8);
+      expect(ids).toEqual((await list()).map(({ id }) => id));
+      expect(await list(`?cursor=${UNKNOWN_ID}`)).toEqual([]);
+    });
+
+    it("are found by any of their names, whatever the accents", async () => {
+      const { id } = await product(
+        await call("POST", "products", {
+          body: {
+            name: { es: "Balcón 100% Ñandú", en: "Secret balcony" },
+            categoryId,
+            featured: false,
+          },
+        }),
+      );
+      const search = async (text: string, more = "") =>
+        (await list(`?search=${encodeURIComponent(text)}${more}`)).map(
+          (found) => found.id,
+        );
+
+      for (const text of ["BALCON", "ñandu balcón", "secret balcony", "100%"]) {
+        expect(await search(text)).toEqual([id]);
+      }
+
+      expect(await search("balcon luna")).toEqual([]);
+      expect(await search("_____")).toEqual([]);
+      expect(await search("' OR 1=1 --")).toEqual([]);
+      expect(await search("balcon", "&status=PUBLISHED")).toEqual([]);
+      await db.product.delete({ where: { id } });
+    });
+
+    it("sent twice with the same id are one", async () => {
+      const id = "aaaaaaaa-0000-4000-8000-000000000001";
+      const send = (es: string) =>
+        call("POST", "products", {
+          body: { id, name: { es }, categoryId, featured: false },
+        });
+
+      const [first, second] = await Promise.all([send("Una"), send("Una")]);
+
+      expect([first?.status, second?.status]).toEqual([201, 201]);
+      expect(await product(await send("Otra"))).toMatchObject({
+        id,
+        slug: "una",
+        name: { es: "Otra" },
+      });
+      expect(await db.product.count({ where: { id } })).toBe(1);
+      await db.product.delete({ where: { id } });
+    });
+
+    it("are featured up to the limit, also when sent at once", async () => {
+      const created = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          call("POST", "products", {
+            body: { name: { es: "Destacada" }, categoryId, featured: true },
+          }),
+        ),
+      );
+      const refused = created.filter(({ status }) => status !== 201);
+
+      expect(refused).toHaveLength(2);
+
+      for (const response of refused) {
+        expect(await errorOf(response)).toMatchObject({
+          status: 409,
+          code: "CONFLICT",
+          fields: { featured: "LIMIT" },
+        });
+      }
+
+      const shown = await featured();
+      const last = shown.at(-1);
+
+      expect(shown).toHaveLength(FEATURED_MAX);
+
+      // An archived one gives its place, and has to find another to return.
+      const set = (id: string | undefined, body: object) =>
+        call("PATCH", "products/[id]", { id, body });
+      const extra = await product(
+        await call("POST", "products", {
+          body: { name: { es: "Extra" }, categoryId, featured: false },
+        }),
+      );
+
+      expect((await set(extra.id, { featured: true })).status).toBe(409);
+      expect((await set(last?.id, { status: "ARCHIVED" })).status).toBe(200);
+      expect((await set(extra.id, { featured: true })).status).toBe(200);
+      expect((await featured()).at(-1)?.id).toBe(extra.id);
+      expect((await set(last?.id, { status: "DRAFT" })).status).toBe(409);
+      // One that already has its place can still be edited.
+      expect((await set(extra.id, { name: { es: "Extra 2" } })).status).toBe(
+        200,
+      );
+
+      await db.product.deleteMany({
+        where: { nameEs: { in: ["Destacada", "Extra 2"] } },
+      });
     });
 
     it("start as a draft and are published once complete", async () => {
@@ -572,7 +701,7 @@ describe("admin API", () => {
         price: null,
         image: null,
       });
-      expect((await list()).at(-1)?.id).toBe(draft.id);
+      expect((await list())[0]?.id).toBe(draft.id);
 
       const early = await call("PATCH", "products/[id]", {
         id: draft.id,
@@ -602,7 +731,7 @@ describe("admin API", () => {
             status: "PUBLISHED",
             name: { en: "Full moon" },
             description: { es: "Una luna.", en: "A moon." },
-            price: { amount: "12.5", currency: "NIO" },
+            price: { amount: "12.5", currency: "MXN" },
             imageId: image.id,
           },
         }),
@@ -611,7 +740,7 @@ describe("admin API", () => {
       expect(published).toMatchObject({
         slug: "luna-llena",
         status: "PUBLISHED",
-        price: { amount: "12.50", currency: "NIO" },
+        price: { amount: "12.50", currency: "MXN" },
       });
       expect(revalidateTag).toHaveBeenLastCalledWith("products", "max");
 
@@ -657,7 +786,7 @@ describe("admin API", () => {
         Array.from({ length: 3 }, async () =>
           product(
             await call("POST", "products", {
-              body: { name: { es: "Gemela" }, categoryId },
+              body: { name: { es: "Gemela" }, categoryId, featured: false },
             }),
           ),
         ),
@@ -675,14 +804,14 @@ describe("admin API", () => {
     });
 
     it("are reordered with the complete list only", async () => {
-      const ids = (await list()).map(({ id }) => id);
+      const ids = (await featured()).map(({ id }) => id);
       const reversed = ids.toReversed();
       const response = await call("PUT", "products/order", {
         body: { ids: reversed },
       });
 
       expect(response.status).toBe(200);
-      expect((await list()).map(({ id }) => id)).toEqual(reversed);
+      expect((await featured()).map(({ id }) => id)).toEqual(reversed);
 
       for (const wrong of [
         ids.slice(1),
@@ -696,7 +825,7 @@ describe("admin API", () => {
         expect(refused.status).toBe(409);
       }
 
-      expect((await list()).map(({ id }) => id)).toEqual(reversed);
+      expect((await featured()).map(({ id }) => id)).toEqual(reversed);
     });
   });
 
@@ -856,17 +985,27 @@ describe("admin API", () => {
     it("are created, edited, ordered and deleted", async () => {
       const [first] = await collections();
       const photos = (await db.image.findMany({ take: 3 })).map(({ id }) => id);
-      const created = await call("POST", "categories", {
-        body: {
-          name: { es: "Navidad", en: "Christmas" },
-          description: { es: "De fiesta.", en: "Festive." },
-          theme: "MIST",
-          imageIds: photos.slice(0, 2),
-        },
-      });
+      const send = () =>
+        call("POST", "categories", {
+          body: {
+            id: "bbbbbbbb-0000-4000-8000-000000000001",
+            name: { es: "Navidad", en: "Christmas" },
+            description: { es: "De fiesta.", en: "Festive." },
+            theme: "MIST",
+            imageIds: photos.slice(0, 2),
+          },
+        });
+      const before = await collections();
+      const created = await send();
       const { id } = categoryResponse.parse(await created.json());
 
       expect(created.status).toBe(201);
+      // The same request again, after a lost answer, makes no second one.
+      expect((await send()).status).toBe(201);
+      expect(await collections()).toHaveLength(before.length + 1);
+      expect(first?.productCount).toBe(
+        await db.product.count({ where: { categoryId: first?.id } }),
+      );
       expect((await collections()).at(-1)).toMatchObject({
         id,
         slug: "navidad",
@@ -935,6 +1074,21 @@ describe("admin API", () => {
 
       expect((await collections())[0]).toEqual(first);
     });
+  });
+
+  it("lists the uploaded photos in pages, newest first", async () => {
+    const page = async (query: string) =>
+      imagePageResponse.parse(
+        await (await call("GET", "images", { query })).json(),
+      );
+    const all = await page("?limit=60");
+    const first = await page("?limit=5");
+    const second = await page(`?limit=5&cursor=${first.nextCursor}`);
+
+    expect(all.nextCursor).toBeNull();
+    expect([...first.images, ...second.images].map(({ id }) => id)).toEqual(
+      all.images.slice(0, 10).map(({ id }) => id),
+    );
   });
 
   describe("gallery", () => {

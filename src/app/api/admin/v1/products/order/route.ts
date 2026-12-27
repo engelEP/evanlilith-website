@@ -1,7 +1,7 @@
 import { CONTENT_TAGS } from "@/constants";
 import { productOrder, type ProductListResponse } from "@/contracts/admin-v1";
 import { adminRoute } from "@/server/http/admin-route";
-import { listProducts, orderProducts } from "@/server/products/products";
+import { listFeatured, orderProducts } from "@/server/products/products";
 import { refreshSite } from "@/server/refresh-site";
 
 export const PUT = adminRoute({
@@ -10,6 +10,6 @@ export const PUT = adminRoute({
     await orderProducts(body);
     refreshSite(request, [CONTENT_TAGS.products]);
 
-    return { products: await listProducts({}) };
+    return { products: await listFeatured() };
   },
 });

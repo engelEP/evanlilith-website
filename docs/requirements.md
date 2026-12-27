@@ -76,7 +76,7 @@ interface ContactChannel { id: ContactChannelId; href: string }
 
 Categories are content. The provisional ones are raised flowers, painted flowers, landscapes and butterflies, and `theme` picks the ground of each panel.
 
-From the database, only published and featured products are shown, in their saved order. A published product without a photo or a text in both languages fails the build.
+From the database, only published and featured products are shown, in their saved order, 10 at most. A published product without a photo or a text in both languages fails the build.
 
 ## 5. Shared carousel
 
