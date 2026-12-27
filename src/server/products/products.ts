@@ -11,15 +11,15 @@ import {
   type ProductResponse,
   type ProductUpdate,
 } from "@/contracts/admin-v1";
-import { Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { PublishStatus } from "@/generated/prisma/enums";
 import { getDb } from "@/server/db/client";
 import { completeOrder } from "@/server/db/complete-order";
 import { lock } from "@/server/db/lock";
-import { searchWords, withoutAccents } from "@/server/db/search";
 import { freeSlug, slugify } from "@/server/db/slug";
 import { ApiError } from "@/server/http/api-error";
 import { toImageResponse } from "@/server/images/image-response";
+import { findProductPage } from "@/server/products/product-page";
 import { missingToPublish } from "@/server/products/publish-rules";
 
 const withImage = { image: true } satisfies Prisma.ProductInclude;
@@ -87,49 +87,12 @@ function toColumns({ name, description, price, ...rest }: ProductUpdate) {
   };
 }
 
-/** One page, newest first. */
-export async function listProducts({
-  status,
-  search = "",
-  cursor,
-  limit,
-}: ProductFilter): Promise<ProductPageResponse> {
-  const db = getDb();
-  const names = withoutAccents(Prisma.sql`"nameEs" || ' ' || "nameEn"`);
-  const conditions = [
-    Prisma.sql`TRUE`,
-    ...(status ? [Prisma.sql`"status"::text = ${status}`] : []),
-    ...searchWords(search).map(
-      (word) => Prisma.sql`position(${word} in ${names}) > 0`,
-    ),
-    ...(cursor
-      ? [
-          Prisma.sql`("createdAt", "id") < (
-            SELECT "createdAt", "id" FROM "Product" WHERE "id" = ${cursor}::uuid)`,
-        ]
-      : []),
-  ];
-  // One more than asked, to know whether there is another page.
-  const found = await db.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "Product"
-    WHERE ${Prisma.join(conditions, " AND ")}
-    ORDER BY "createdAt" DESC, "id" DESC
-    LIMIT ${limit + 1}`;
-  const ids = found.slice(0, limit).map(({ id }) => id);
-  const rows = await db.product.findMany({
-    where: { id: { in: ids } },
-    include: withImage,
-  });
-  const byId = new Map(rows.map((row) => [row.id, row]));
+export async function listProducts(
+  filter: ProductFilter,
+): Promise<ProductPageResponse> {
+  const { rows, nextCursor } = await findProductPage(filter, withImage);
 
-  return {
-    products: ids.flatMap((id) => {
-      const row = byId.get(id);
-
-      return row ? [toResponse(row)] : [];
-    }),
-    nextCursor: found.length > limit ? (ids.at(-1) ?? null) : null,
-  };
+  return { products: rows.map(toResponse), nextCursor };
 }
 
 /** The ones that take a place on the home page once they are published. */

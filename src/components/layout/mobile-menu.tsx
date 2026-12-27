@@ -4,7 +4,7 @@ import { MenuIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useCloseOnLink } from "@/components/common/use-close-on-link";
-import type { NavLink } from "@/components/layout/section-nav";
+import { NavAnchor } from "@/components/layout/nav-anchor";
 import { useCurrentSection } from "@/components/layout/use-current-section";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { DESKTOP_QUERY } from "@/constants";
+import type { NavLink } from "@/types";
 
 interface MobileMenuProps {
   labels: {
@@ -83,19 +84,16 @@ export function MobileMenu({
             <ul className="divide-y">
               {links.map((link) => (
                 <li key={link.href} data-menu-item>
-                  <a
-                    href={link.href}
-                    aria-current={
-                      link.href === current ? "location" : undefined
-                    }
-                    className="group/item flex min-h-13 pressable items-center justify-between rounded-md text-lg font-medium aria-[current=location]:text-link"
+                  <NavAnchor
+                    link={link}
+                    isCurrentSection={link.href === current}
+                    className="group/item flex min-h-13 pressable items-center justify-between rounded-md text-lg font-medium aria-[current]:text-link"
                   >
-                    {link.label}
                     <span
                       aria-hidden
-                      className="size-2 rounded-full bg-link opacity-0 group-aria-[current=location]/item:opacity-100"
+                      className="size-2 rounded-full bg-link opacity-0 group-aria-[current]/item:opacity-100"
                     />
-                  </a>
+                  </NavAnchor>
                 </li>
               ))}
             </ul>

@@ -1,11 +1,8 @@
 "use client";
 
+import { NavAnchor } from "@/components/layout/nav-anchor";
 import { useCurrentSection } from "@/components/layout/use-current-section";
-
-export interface NavLink {
-  href: string;
-  label: string;
-}
+import type { NavLink } from "@/types";
 
 interface SectionNavProps {
   label: string;
@@ -22,13 +19,11 @@ export function SectionNav({ label, links, className }: SectionNavProps) {
       <ul className="flex items-center gap-4 xl:gap-7">
         {links.map((link) => (
           <li key={link.href}>
-            <a
-              href={link.href}
-              aria-current={link.href === current ? "location" : undefined}
+            <NavAnchor
+              link={link}
+              isCurrentSection={link.href === current}
               className="link-underline inline-flex min-h-11 items-center rounded-md font-medium"
-            >
-              {link.label}
-            </a>
+            />
           </li>
         ))}
       </ul>

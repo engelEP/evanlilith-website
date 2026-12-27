@@ -44,6 +44,22 @@ export const es = {
     closeDetail: "Cerrar detalle",
     collectionLabel: "Colección",
     inquiryMessage: "Hola, me interesa el diseño “{name}”.",
+    viewAll: "Ver todos los diseños",
+  },
+  catalog: {
+    metaTitle: "Todos los diseños | EvanLilith Press On Nails",
+    metaDescription:
+      "Todas las uñas press on de EvanLilith: busca por nombre o elige una colección.",
+    title: "Todos los diseños",
+    description: "Busca por nombre o elige una colección.",
+    search: "Buscar por nombre",
+    collectionsLabel: "Colecciones",
+    allCollections: "Todas",
+    loading: "Cargando diseños",
+    empty: "Todavía no hay diseños publicados.",
+    notFound: "Ningún diseño coincide con «{text}».",
+    failed: "No pudimos cargar los diseños.",
+    retry: "Reintentar",
   },
   collections: {
     title: "Colecciones",

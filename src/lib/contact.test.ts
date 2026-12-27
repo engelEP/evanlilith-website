@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CONTACT_CHANNEL_IDS, SECTION_IDS } from "@/constants";
+import { CONTACT_CHANNEL_IDS } from "@/constants";
 import { buildContactChannels, buildProductInquiryHref } from "@/lib/contact";
 
 const PHONE = "10000000000";
@@ -30,14 +30,14 @@ describe("buildContactChannels", () => {
 
 describe("buildProductInquiryHref", () => {
   it("falls back to the contact section without a number", () => {
-    expect(buildProductInquiryHref(undefined, "Hi")).toBe(
-      `#${SECTION_IDS.contact}`,
+    expect(buildProductInquiryHref(undefined, "Hi", "/#contact")).toBe(
+      "/#contact",
     );
   });
 
   it("encodes the message for WhatsApp", () => {
     const message = "Hola, me interesa “Flor & más”";
-    const url = new URL(buildProductInquiryHref(PHONE, message));
+    const url = new URL(buildProductInquiryHref(PHONE, message, "#contact"));
 
     expect(url.pathname).toBe(`/${PHONE}`);
     expect(url.searchParams.get("text")).toBe(message);

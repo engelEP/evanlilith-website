@@ -109,6 +109,21 @@
   }
 }
 
+/* The place of something on its way. It breathes, unless motion is off. */
+@utility skeleton {
+  background-color: var(--border);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: skeleton 1.6s var(--ease-in-out) infinite alternate;
+  }
+}
+
+@keyframes skeleton {
+  to {
+    background-color: var(--muted);
+  }
+}
+
 /* The same press for a card whose whole surface is one stretched button. */
 @utility pressable-card {
   transition-property: opacity, scale;
@@ -151,7 +166,7 @@
     }
   }
 
-  &[aria-current="location"]::after {
+  &[aria-current]::after {
     opacity: 1;
     scale: 1 1;
   }

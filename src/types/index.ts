@@ -32,6 +32,12 @@ export interface ProductListing {
   collectionName?: string;
 }
 
+/** One page of the catalog. Without `nextCursor` it is the last one. */
+export interface ProductListingPage {
+  items: ProductListing[];
+  nextCursor: string | null;
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -60,6 +66,13 @@ export interface SiteSettings {
   heroTitle: string;
   heroText: string;
   aboutText: string;
+}
+
+export interface NavLink {
+  href: string;
+  label: string;
+  /** The page the visitor is on. */
+  isCurrentPage?: boolean;
 }
 
 export interface ContactChannel {

@@ -9,22 +9,43 @@ export const openGraphLocales: Record<Locale, string> = {
   en: "en_US",
 };
 
+export const PAGES = { home: "home", catalog: "catalog" } as const;
+
+export type PageId = (typeof PAGES)[keyof typeof PAGES];
+
+/** Folder of each page below `app/[locale]`, which is also its English name. */
+const PAGE_SLUGS: Record<PageId, Record<Locale, string>> = {
+  home: { es: "", en: "" },
+  catalog: { es: "productos", en: "products" },
+};
+
 export function isLocale(value: string): value is Locale {
   return locales.some((locale) => locale === value);
 }
 
-/** Public path of a locale: the default one lives at the root. */
-export function localePath(locale: Locale): string {
-  return locale === defaultLocale ? "/" : `/${locale}`;
+/** Public path of a page: the default locale has no prefix. */
+export function localePath(locale: Locale, page: PageId = PAGES.home): string {
+  const parts = [
+    locale === defaultLocale ? "" : locale,
+    PAGE_SLUGS[page][locale],
+  ];
+
+  return `/${parts.filter(Boolean).join("/")}`;
 }
 
-/** `hreflang` targets of the page, with each path turned into the wanted URL. */
+/** Path of the files that render a page in the default locale. */
+export function internalPath(page: PageId): string {
+  return [`/${defaultLocale}`, PAGE_SLUGS[page].en].filter(Boolean).join("/");
+}
+
+/** `hreflang` targets of a page, with each path turned into the wanted URL. */
 export function languageAlternates(
+  page: PageId = PAGES.home,
   toUrl: (path: string) => string = (path) => path,
 ): Record<Locale | "x-default", string> {
   return {
-    es: toUrl(localePath("es")),
-    en: toUrl(localePath("en")),
-    "x-default": toUrl(localePath(defaultLocale)),
+    es: toUrl(localePath("es", page)),
+    en: toUrl(localePath("en", page)),
+    "x-default": toUrl(localePath(defaultLocale, page)),
   };
 }

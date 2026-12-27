@@ -1,14 +1,15 @@
 import type { MetadataRoute } from "next";
 
 import { env } from "@/config/env";
-import { languageAlternates, localePath, locales } from "@/i18n/config";
+import { languageAlternates, localePath, locales, PAGES } from "@/i18n/config";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const absolute = (path: string) => new URL(path, env.siteUrl).toString();
-  const languages = languageAlternates(absolute);
 
-  return locales.map((locale) => ({
-    url: absolute(localePath(locale)),
-    alternates: { languages },
-  }));
+  return Object.values(PAGES).flatMap((page) =>
+    locales.map((locale) => ({
+      url: absolute(localePath(locale, page)),
+      alternates: { languages: languageAlternates(page, absolute) },
+    })),
+  );
 }

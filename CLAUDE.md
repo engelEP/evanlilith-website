@@ -1,6 +1,6 @@
 # EvanLilith Press On Nails: project guide
 
-Commercial landing page for a press-on nail business. Static public pages, with content from the repository or from Postgres. A private API lets one administrator edit it. No cart. Requirements and component contracts live in [docs/requirements.md](docs/requirements.md); the CMS being built is in [docs/cms-design.md](docs/cms-design.md).
+Commercial landing page and catalog for a press-on nail business. Static public pages, with content from the repository or from Postgres. A private API lets one administrator edit it. No cart. Requirements and component contracts live in [docs/requirements.md](docs/requirements.md); the CMS being built is in [docs/cms-design.md](docs/cms-design.md).
 
 ## Language
 
@@ -57,12 +57,14 @@ tests/db/          tests against a real Postgres
 src/
   app/[locale]/    routes, root layout, metadata
   app/api/admin/   private API: thin route files
+  app/api/products public pages of the catalog
   components/
     ui/            shadcn/ui primitives
     common/        shared building blocks (carousel, headings, brand marks)
     layout/        navbar, footer, locale switcher
     sections/      landing page sections
     products/      product components
+    catalog/       page of all the products
   config/          site, navigation and server environment
   constants/       shared identifiers
   contracts/       requests and responses of the API, copied by the app
@@ -108,6 +110,8 @@ src/
 - Pass server-rendered content into client components as `children` or serializable props. Never import `data/`, dictionaries or `config/env.ts` from a client component.
 - Pages are statically generated through `generateStaticParams`.
 - Use `next/image` with real dimensions and an accurate `sizes`. Only the hero image, and photos inside an opened dialog, load eagerly.
+- Photos of the content use `components/common/photo.tsx`, which shows a skeleton until they arrive.
+- Paths of pages come from `localePath(locale, page)`. A new page goes in `PAGES`, which also adds its rewrite, sitemap entry and refresh.
 - Use `next/font` for fonts and `next/link` for internal links. Exceptions: in-page `#section` links, and the language switcher, which is a plain link because each language is its own document.
 - Define metadata with the Metadata API, including canonical and `hreflang` alternates.
 

@@ -55,7 +55,7 @@ vi.mock("next/cache", () => ({
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
-const API_FOLDER = "src/app/api";
+const API_FOLDER = "src/app/api/admin";
 const ADMIN_ID = "123e4567-e89b-42d3-a456-426614174000";
 const OTHER_ID = "923e4567-e89b-42d3-a456-426614174999";
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
@@ -118,7 +118,7 @@ async function call(method: string, route: string, options: Call = {}) {
     options.authorization === undefined
       ? `Bearer ${await token()}`
       : options.authorization;
-  const handler = (await handlers(`admin/v1/${route}`))[method];
+  const handler = (await handlers(`v1/${route}`))[method];
   // Like Next.js, which passes nothing to a route without parameters.
   const params = id === undefined ? undefined : { id };
 
@@ -308,7 +308,7 @@ describe("admin API", () => {
       for (const route of routes) {
         for (const [method, handler] of Object.entries(await handlers(route))) {
           const response = await handler(
-            new Request(`https://site.example/api/${route}`, { method }),
+            new Request(`https://site.example/api/admin/${route}`, { method }),
             { params: Promise.resolve({ id: UNKNOWN_ID }) },
           );
 
@@ -321,7 +321,7 @@ describe("admin API", () => {
       }
 
       expect(routes.length).toBeGreaterThanOrEqual(13);
-      expect(open).toEqual(["GET admin/v1/config"]);
+      expect(open).toEqual(["GET v1/config"]);
     });
 
     it("shows only public values without a session", async () => {
@@ -1073,6 +1073,73 @@ describe("admin API", () => {
       }
 
       expect((await collections())[0]).toEqual(first);
+    });
+  });
+
+  describe("public catalog", () => {
+    const catalog = async (query: string) => {
+      const { GET } = await import("@/app/api/products/route");
+      const response = await GET(
+        new Request(`https://site.example/api/products?${query}`),
+      );
+
+      return {
+        status: response.status,
+        cache: response.headers.get("cache-control"),
+        page: response.ok ? await response.json() : undefined,
+      };
+    };
+
+    it("shows only what is published, without a session", async () => {
+      const hidden = await product(
+        await call("POST", "products", {
+          body: { name: { es: "Secreta" }, categoryId, featured: false },
+        }),
+      );
+      const published = await db.product.count({
+        where: { status: "PUBLISHED" },
+      });
+      const { status, cache, page } = await catalog("locale=en");
+
+      expect(status).toBe(200);
+      expect(cache).toContain("s-maxage");
+      expect(page.nextCursor).toBeNull();
+      expect(page.items).toHaveLength(published);
+      expect(page.items[0]).toMatchObject({
+        inquiryHref: "/en#contact",
+        product: { image: { src: expect.stringContaining(PHOTOS_URL) } },
+      });
+      expect((await catalog("locale=es&search=secreta")).page.items).toEqual(
+        [],
+      );
+      await db.product.delete({ where: { id: hidden.id } });
+    });
+
+    it("filters by collection and refuses anything else", async () => {
+      const { page } = await catalog("locale=es&collection=butterflies");
+
+      expect(page.items.length).toBeGreaterThan(0);
+      expect(
+        page.items.every(
+          ({ product: { category } }: { product: { category: string } }) =>
+            category === "butterflies",
+        ),
+      ).toBe(true);
+
+      for (const query of [
+        "",
+        "locale=fr",
+        "locale=es&status=DRAFT",
+        "locale=es&cursor='",
+        `locale=es&search=${"x".repeat(81)}`,
+      ]) {
+        expect((await catalog(query)).status).toBe(400);
+      }
+
+      // Not an id: nothing comes after it.
+      expect((await catalog("locale=es&cursor=butterfly")).page.items).toEqual(
+        [],
+      );
     });
   });
 

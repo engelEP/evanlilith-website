@@ -1,6 +1,5 @@
-import Image from "next/image";
-
 import { NailFrame } from "@/components/common/nail-frame";
+import { Photo } from "@/components/common/photo";
 import { cn } from "@/lib/utils";
 import type { ImageAsset } from "@/types";
 
@@ -84,7 +83,7 @@ export function NailFan({ images }: { images: readonly ImageAsset[] }) {
               poses[index]?.frame,
             )}
           >
-            <Image
+            <Photo
               src={image.src}
               alt={image.alt}
               fill

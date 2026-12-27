@@ -30,7 +30,7 @@ export function ProductDetail({
 }: ProductDetailProps) {
   return (
     <div className="grid min-h-0 gap-4 overflow-y-auto p-1 md:grid-cols-2 md:gap-6">
-      <div className="flex h-[min(45dvh,24rem)] min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-muted md:aspect-4/5 md:h-auto md:max-h-[70dvh] md:self-center">
+      <div className="relative flex h-[min(45dvh,24rem)] min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-muted md:aspect-4/5 md:h-auto md:max-h-[70dvh] md:self-center">
         <ContainedImage image={image} displayWidth={PHOTO_WIDTH} />
       </div>
       <div className="flex flex-col items-start justify-center gap-3">

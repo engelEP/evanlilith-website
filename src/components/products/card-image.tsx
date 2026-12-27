@@ -1,5 +1,4 @@
-import Image from "next/image";
-
+import { Photo } from "@/components/common/photo";
 import { SLIDE_MEDIA_ATTRIBUTE } from "@/constants";
 import { cn } from "@/lib/utils";
 import type { ImageAsset } from "@/types";
@@ -20,7 +19,7 @@ export function CardImage({ image, imageClassName }: CardImageProps) {
       {...{ [SLIDE_MEDIA_ATTRIBUTE]: true }}
       className="relative aspect-4/5 overflow-hidden rounded-card bg-muted"
     >
-      <Image
+      <Photo
         src={image.src}
         alt={image.alt}
         fill

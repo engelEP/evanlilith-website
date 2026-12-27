@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
-import { defaultLocale, localePath } from "./src/i18n/config";
+import {
+  defaultLocale,
+  internalPath,
+  localePath,
+  PAGES,
+} from "./src/i18n/config";
 import { storageRemotePattern } from "./src/lib/storage-url";
 
 /**
@@ -79,18 +84,17 @@ const nextConfig = (phase: string): NextConfig => ({
     ];
   },
   async rewrites() {
-    return [
-      { source: localePath(defaultLocale), destination: `/${defaultLocale}` },
-    ];
+    return Object.values(PAGES).map((page) => ({
+      source: localePath(defaultLocale, page),
+      destination: internalPath(page),
+    }));
   },
   async redirects() {
-    return [
-      {
-        source: `/${defaultLocale}`,
-        destination: localePath(defaultLocale),
-        permanent: true,
-      },
-    ];
+    return Object.values(PAGES).map((page) => ({
+      source: internalPath(page),
+      destination: localePath(defaultLocale, page),
+      permanent: true,
+    }));
   },
 });
 

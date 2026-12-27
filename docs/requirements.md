@@ -41,7 +41,7 @@ Order: navbar, hero, featured products, collections, gallery, about, contact, fo
 |---|---|
 | Navbar | Sticky, logo, section links, locale switcher, "Consultar" action, accessible mobile menu |
 | Hero | Lavender ground, `h1`, short text, two actions, signature photo |
-| Featured products | Carousel of product cards: photo, name, description, price only when defined, inquiry link. The whole card opens the product detail |
+| Featured products | Carousel of product cards and a link to all of them: photo, name, description, price only when defined, inquiry link. The whole card opens the product detail |
 | Collections | Carousel of wide color panels: large name, description and up to three photos of that style |
 | Gallery | Carousel of photos at a shared height and natural width that open in an accessible lightbox with previous and next controls |
 | About | Process photo and brand message limited to what the photos show |
@@ -76,7 +76,16 @@ interface ContactChannel { id: ContactChannelId; href: string }
 
 Categories are content. The provisional ones are raised flowers, painted flowers, landscapes and butterflies, and `theme` picks the ground of each panel.
 
-From the database, only published and featured products are shown, in their saved order, 10 at most. A published product without a photo or a text in both languages fails the build.
+From the database, only published products are shown. The home page has the featured ones, in their saved order, 10 at most. A published product without a photo or a text in both languages fails the build.
+
+### All the products
+
+`/productos` and `/en/products` list every published product, newest first.
+
+- The page is static and comes with its first 20 products, so it opens at once. The next ones come from `GET /api/products` as the visitor scrolls, 20 at a time.
+- Search by name (it waits 300 ms after the last key) and a filter by collection, both done by the server.
+- While something loads, tiles with the same shape hold its place. If it fails, a message and a button to try again.
+- `GET /api/products` is public and read only: it takes `locale`, `search`, `collection` and `cursor`, and shares each answer for a minute.
 
 ## 5. Shared carousel
 
@@ -89,6 +98,7 @@ From the database, only published and featured products are shown, in their save
 - If there are too few slides to loop, controls are disabled at the ends and hidden when all slides fit.
 - Movement is slow and eased. Slides scale and fade gently as they enter or leave the viewport, driven by scroll position.
 - Autoplay: advances one position every 5 seconds while at least half of it is on screen. It waits while the visitor hovers, drags, moves through it by keyboard or has a dialog open, and has a pause button (WCAG 2.2.2). With reduced motion it starts paused.
+- At most 10 slides (`CAROUSEL_MAX`), in every carousel.
 - Labels come from the dictionary.
 - Under `prefers-reduced-motion`, transitions are instant and slides do not scale or fade.
 

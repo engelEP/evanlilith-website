@@ -46,6 +46,22 @@ export const en: Dictionary = {
     closeDetail: "Close details",
     collectionLabel: "Collection",
     inquiryMessage: "Hi, I’m interested in the “{name}” design.",
+    viewAll: "See every design",
+  },
+  catalog: {
+    metaTitle: "Every design | EvanLilith Press On Nails",
+    metaDescription:
+      "Every EvanLilith press-on nail design: search by name or pick a collection.",
+    title: "Every design",
+    description: "Search by name or pick a collection.",
+    search: "Search by name",
+    collectionsLabel: "Collections",
+    allCollections: "All",
+    loading: "Loading designs",
+    empty: "There are no published designs yet.",
+    notFound: "No design matches “{text}”.",
+    failed: "We could not load the designs.",
+    retry: "Try again",
   },
   collections: {
     title: "Collections",

@@ -1,13 +1,19 @@
-import { localePath, locales, type Locale } from "@/i18n/config";
+import { localePath, locales, type Locale, type PageId } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { cn } from "@/lib/utils";
 
 interface LocaleSwitcherProps {
   locale: Locale;
+  /** Each language links to the same page. */
+  page: PageId;
   dictionary: Dictionary["localeSwitcher"];
 }
 
-export function LocaleSwitcher({ locale, dictionary }: LocaleSwitcherProps) {
+export function LocaleSwitcher({
+  locale,
+  page,
+  dictionary,
+}: LocaleSwitcherProps) {
   return (
     <div
       role="group"
@@ -22,7 +28,7 @@ export function LocaleSwitcher({ locale, dictionary }: LocaleSwitcherProps) {
          */
         <a
           key={item}
-          href={localePath(item)}
+          href={localePath(item, page)}
           hrefLang={item}
           lang={item}
           aria-current={item === locale ? "page" : undefined}
