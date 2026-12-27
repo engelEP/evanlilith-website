@@ -1,14 +1,7 @@
 import { z } from "zod";
 
-import { SECTION_IDS } from "@/constants";
-import { getCategories } from "@/data/categories";
 import { getCatalogPage } from "@/data/products";
-import { getSiteSettings } from "@/data/settings";
-import { locales, PAGES } from "@/i18n/config";
-import { getDictionary } from "@/i18n/get-dictionary";
-import { toProductListings } from "@/lib/product-listings";
-import { sectionHref } from "@/lib/sections";
-import type { ProductListingPage } from "@/types";
+import { locales } from "@/i18n/config";
 
 const SEARCH_MAX = 80;
 
@@ -41,20 +34,7 @@ export async function GET(request: Request): Promise<Response> {
   const { locale, ...filter } = parsed.data;
 
   try {
-    const [{ products, nextCursor }, categories, settings] = await Promise.all([
-      getCatalogPage(locale, filter),
-      getCategories(locale),
-      getSiteSettings(locale),
-    ]);
-    const page: ProductListingPage = {
-      items: toProductListings(products, {
-        inquiryMessage: getDictionary(locale).products.inquiryMessage,
-        categories,
-        whatsappNumber: settings.contact.whatsappNumber,
-        contactHref: sectionHref(SECTION_IDS.contact, locale, PAGES.catalog),
-      }),
-      nextCursor,
-    };
+    const page = await getCatalogPage(locale, filter);
 
     return Response.json(page, { headers: { "Cache-Control": CACHE } });
   } catch (error) {

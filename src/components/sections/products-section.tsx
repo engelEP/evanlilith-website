@@ -36,6 +36,7 @@ export function ProductsSection({
         <ContentCarousel
           label={carousel.productsLabel}
           labels={carousel}
+          autoplay
           itemClassName="basis-[78%] sm:basis-[45%] lg:basis-1/4"
         >
           {items.map((listing) => (

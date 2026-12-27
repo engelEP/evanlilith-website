@@ -87,6 +87,39 @@ export async function readCatalog(filter: CatalogFilter) {
   return { records: rows.map(toProductRecord), nextCursor };
 }
 
+/** A published product, or nothing. Cached for each slug. */
+export const readProduct = unstable_cache(
+  async (slug: string) => {
+    const row = await query(CONTENT_TAGS.products, () =>
+      getDb().product.findFirst({
+        where: { slug, status: "PUBLISHED" },
+        include: { image: true, category: { select: { slug: true } } },
+      }),
+    );
+
+    return row && toProductRecord(row);
+  },
+  ["content", "product", env.contentCacheVersion],
+  { tags: [CONTENT_TAGS.products] },
+);
+
+/** For the sitemap. */
+export const readProductSlugs = cached(
+  CONTENT_TAGS.products,
+  async () => {
+    const rows = await query(CONTENT_TAGS.products, () =>
+      getDb().product.findMany({
+        where: { status: "PUBLISHED" },
+        orderBy: { slug: "asc" },
+        select: { slug: true },
+      }),
+    );
+
+    return rows.map(({ slug }) => slug);
+  },
+  "product-slugs",
+);
+
 /** The page everybody sees first, which is part of a static page. */
 export const readCatalogStart = cached(
   CONTENT_TAGS.products,

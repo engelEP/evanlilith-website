@@ -1,19 +1,21 @@
-import { localePath, locales, type Locale, type PageId } from "@/i18n/config";
+"use client";
+
+import { usePathname } from "next/navigation";
+
+import { type Locale, locales, translatePath } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { cn } from "@/lib/utils";
 
 interface LocaleSwitcherProps {
   locale: Locale;
-  /** Each language links to the same page. */
-  page: PageId;
   dictionary: Dictionary["localeSwitcher"];
 }
 
-export function LocaleSwitcher({
-  locale,
-  page,
-  dictionary,
-}: LocaleSwitcherProps) {
+/** Each language links to the page the visitor is on. */
+export function LocaleSwitcher({ locale, dictionary }: LocaleSwitcherProps) {
+  // While the page is generated this is its internal path, not the public one.
+  const path = usePathname();
+
   return (
     <div
       role="group"
@@ -28,7 +30,7 @@ export function LocaleSwitcher({
          */
         <a
           key={item}
-          href={localePath(item, page)}
+          href={translatePath(path, item)}
           hrefLang={item}
           lang={item}
           aria-current={item === locale ? "page" : undefined}

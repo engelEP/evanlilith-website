@@ -2,31 +2,38 @@ import { SECTION_IDS } from "@/constants";
 import { type Locale, localePath, type PageId, PAGES } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { sectionHref } from "@/lib/sections";
-import type { NavLink } from "@/types";
+import type { NavPage } from "@/types";
 
-/** Sections of the home page listed in the navigation, in page order. */
-const NAVIGATION_SECTIONS = [
+/** Sections of the home page listed in its submenu, in page order. */
+const HOME_SECTIONS = [
+  SECTION_IDS.products,
   SECTION_IDS.collections,
   SECTION_IDS.gallery,
   SECTION_IDS.about,
   SECTION_IDS.contact,
-] as const satisfies readonly (keyof Dictionary["nav"]["links"])[];
+] as const satisfies readonly (keyof Dictionary["nav"]["sections"])[];
 
-/** The links of the navbar, the mobile menu and the footer, from any page. */
-export function navigationLinks(
+/** The pages of the site, as seen from one of them. */
+export function navigationPages(
   locale: Locale,
   page: PageId,
-  { links }: Dictionary["nav"],
-): NavLink[] {
+  { pages, sections }: Dictionary["nav"],
+): NavPage[] {
   return [
     {
-      href: localePath(locale, PAGES.catalog),
-      label: links.products,
-      isCurrentPage: page === PAGES.catalog,
+      href: localePath(locale),
+      label: pages.home,
+      isCurrent: page === PAGES.home,
+      sections: HOME_SECTIONS.map((id) => ({
+        href: sectionHref(id, locale, page),
+        label: sections[id],
+      })),
     },
-    ...NAVIGATION_SECTIONS.map((id) => ({
-      href: sectionHref(id, locale, page),
-      label: links[id],
-    })),
+    {
+      href: localePath(locale, PAGES.catalog),
+      label: pages.catalog,
+      isCurrent: page === PAGES.catalog,
+      sections: [],
+    },
   ];
 }

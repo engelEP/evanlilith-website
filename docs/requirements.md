@@ -83,9 +83,19 @@ From the database, only published products are shown. The home page has the feat
 `/productos` and `/en/products` list every published product, newest first.
 
 - The page is static and comes with its first 20 products, so it opens at once. The next ones come from `GET /api/products` as the visitor scrolls, 20 at a time.
+- A tile shows the photo and the name only, and opens the page of the product.
+- Coming back from a product finds the same products in the same place.
 - Search by name (it waits 300 ms after the last key) and a filter by collection, both done by the server.
 - While something loads, tiles with the same shape hold its place. If it fails, a message and a button to try again.
 - `GET /api/products` is public and read only: it takes `locale`, `search`, `collection` and `cursor`, and shares each answer for a minute.
+
+### Page of a product
+
+`/productos/<slug>` and `/en/products/<slug>` show the photo, name, collection, description, price when defined and the inquiry action. Each page is generated on its first visit and kept until the product changes. A product that is not published answers `404`, with a link to the others. Shared links show the photo of the product.
+
+### Navigation
+
+Two pages at the same level: Home, with its sections in a submenu, and Products. The submenu opens with the pointer, or with its own button for touch and keyboard, and closes with Escape. The mobile menu shows the sections below Home. The language switch stays on the page the visitor is on.
 
 ## 5. Shared carousel
 
@@ -97,14 +107,14 @@ From the database, only published products are shown. The home page has the feat
 - Infinite: after the last slide comes the first one, in both directions, by drag, buttons and keys. Slide sizes leave at least one slide out of view so that every carousel can loop.
 - If there are too few slides to loop, controls are disabled at the ends and hidden when all slides fit.
 - Movement is slow and eased. Slides scale and fade gently as they enter or leave the viewport, driven by scroll position.
-- Autoplay: advances one position every 5 seconds while at least half of it is on screen. It waits while the visitor hovers, drags, moves through it by keyboard or has a dialog open, and has a pause button (WCAG 2.2.2). With reduced motion it starts paused.
+- Autoplay, only for the featured products: advances one position every 5 seconds while at least half of it is on screen. It waits while the visitor points at it, moves through it by keyboard or has a dialog open. There is no pause button, by decision of the owner, so the first press or key inside it stops it for good (WCAG 2.2.2 asks for a way to stop it). With reduced motion it never starts.
 - At most 10 slides (`CAROUSEL_MAX`), in every carousel.
 - Labels come from the dictionary.
 - Under `prefers-reduced-motion`, transitions are instant and slides do not scale or fade.
 
 ### Product detail
 
-Selecting a product card opens an accessible dialog with the large photo, name, collection, description, price when defined and the inquiry action. The inquiry link on the card keeps working on its own. Dragging the carousel never opens the detail, keys pressed inside the dialog never move the carousel, and closing returns focus to the card.
+Selecting a card of the featured products opens an accessible dialog with the large photo, name, collection, description, price when defined and the inquiry action. The inquiry link on the card keeps working on its own. Dragging the carousel never opens the detail, keys pressed inside the dialog never move the carousel, and closing returns focus to the card.
 
 ## 6. Environment
 

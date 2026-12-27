@@ -1,12 +1,10 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
 import { Children, isValidElement, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useAutoplay } from "@/components/common/use-autoplay";
 import { useSlideTween } from "@/components/common/use-slide-tween";
-import { Button } from "@/components/ui/button";
 import {
   Carousel,
   type CarouselApi,
@@ -38,8 +36,6 @@ export interface CarouselLabels {
   slideLabel: string;
   previous: string;
   next: string;
-  pause: string;
-  play: string;
 }
 
 interface ContentCarouselProps {
@@ -54,15 +50,11 @@ interface ContentCarouselProps {
    * `@container` that spans the screen.
    */
   bleed?: boolean;
+  /** Advances on its own until somebody uses it. */
+  autoplay?: boolean;
 }
 
-interface ControlsProps {
-  labels: CarouselLabels;
-  playing: boolean;
-  onTogglePlay: () => void;
-}
-
-function Controls({ labels, playing, onTogglePlay }: ControlsProps) {
+function Controls({ labels }: { labels: CarouselLabels }) {
   const { canScrollPrev, canScrollNext } = useCarousel();
 
   return (
@@ -74,10 +66,6 @@ function Controls({ labels, playing, onTogglePlay }: ControlsProps) {
         !canScrollPrev && !canScrollNext && "invisible",
       )}
     >
-      <Button variant="ghost" size="icon" type="button" onClick={onTogglePlay}>
-        {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
-        <span className="sr-only">{playing ? labels.pause : labels.play}</span>
-      </Button>
       <CarouselPrevious label={labels.previous} />
       <CarouselNext label={labels.next} />
     </div>
@@ -91,12 +79,13 @@ export function ContentCarousel({
   itemClassName,
   children,
   bleed = false,
+  autoplay = false,
 }: ContentCarouselProps) {
   const [api, setApi] = useState<CarouselApi>();
   const slides = Children.toArray(children);
 
   useSlideTween(api);
-  const { playing, toggle } = useAutoplay(api);
+  useAutoplay(api, autoplay);
 
   // Embla picks its own duration when a drag is released, so settle instantly.
   useEffect(() => {
@@ -152,7 +141,7 @@ export function ContentCarousel({
           </CarouselItem>
         ))}
       </CarouselContent>
-      <Controls labels={labels} playing={playing} onTogglePlay={toggle} />
+      <Controls labels={labels} />
     </Carousel>
   );
 }

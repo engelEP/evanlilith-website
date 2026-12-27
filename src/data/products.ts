@@ -4,13 +4,15 @@ import {
   type CatalogFilter,
   readCatalog,
   readCatalogStart,
+  readProduct,
   readProducts,
+  readProductSlugs,
 } from "@/data/database";
 import { type ProductRecord, resolveProduct } from "@/data/records";
 import { fromSource } from "@/data/source";
 import type { Locale } from "@/i18n/config";
 import { plainText, searchWords } from "@/lib/plain-text";
-import type { Product } from "@/types";
+import type { CatalogItemPage, Product } from "@/types";
 
 export type { CatalogFilter };
 
@@ -53,7 +55,7 @@ export function pageOfRepository(
 export async function getCatalogPage(
   locale: Locale,
   filter: CatalogFilter = {},
-): Promise<{ products: Product[]; nextCursor: string | null }> {
+): Promise<CatalogItemPage> {
   const isStart = Object.values(filter).every((value) => !value);
   const { records, imageBase } = await fromSource(
     pageOfRepository(content.products, filter),
@@ -61,9 +63,32 @@ export async function getCatalogPage(
   );
 
   return {
-    products: records.records.map((record) =>
-      resolveProduct(record, locale, imageBase),
-    ),
+    items: records.records.map((record) => {
+      const { id, name, image } = resolveProduct(record, locale, imageBase);
+
+      return { id, name, image };
+    }),
     nextCursor: records.nextCursor,
   };
+}
+
+export async function getProduct(
+  locale: Locale,
+  slug: string,
+): Promise<Product | undefined> {
+  const { records: record, imageBase } = await fromSource(
+    content.products.find((product) => product.slug === slug) ?? null,
+    () => readProduct(slug),
+  );
+
+  return record ? resolveProduct(record, locale, imageBase) : undefined;
+}
+
+export async function getProductSlugs(): Promise<string[]> {
+  const { records } = await fromSource(
+    content.products.map(({ slug }) => slug),
+    readProductSlugs,
+  );
+
+  return records;
 }

@@ -111,7 +111,7 @@ src/
 - Pages are statically generated through `generateStaticParams`.
 - Use `next/image` with real dimensions and an accurate `sizes`. Only the hero image, and photos inside an opened dialog, load eagerly.
 - Photos of the content use `components/common/photo.tsx`, which shows a skeleton until they arrive.
-- Paths of pages come from `localePath(locale, page)`. A new page goes in `PAGES`, which also adds its rewrite, sitemap entry and refresh.
+- Paths of pages come from `localePath(locale, page)`. A new page goes in `PAGES`, which also adds its rewrite and refresh. `dynamicParams = false` goes in pages, never in the layout, or the pages of the products stop working.
 - Use `next/font` for fonts and `next/link` for internal links. Exceptions: in-page `#section` links, and the language switcher, which is a plain link because each language is its own document.
 - Define metadata with the Metadata API, including canonical and `hreflang` alternates.
 

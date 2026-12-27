@@ -57,6 +57,13 @@ process.env.CONTENT_CACHE_VERSION ??= Date.now().toString(36);
 
 const storageUrl = process.env.STORAGE_PUBLIC_URL?.trim();
 
+/** Every page, and what is inside them. */
+const PATHS = [
+  [PAGES.home, ""],
+  [PAGES.catalog, ""],
+  [PAGES.catalog, ":slug"],
+] as const;
+
 const nextConfig = (phase: string): NextConfig => ({
   env: { CONTENT_CACHE_VERSION: process.env.CONTENT_CACHE_VERSION },
   images: {
@@ -84,15 +91,15 @@ const nextConfig = (phase: string): NextConfig => ({
     ];
   },
   async rewrites() {
-    return Object.values(PAGES).map((page) => ({
-      source: localePath(defaultLocale, page),
-      destination: internalPath(page),
+    return PATHS.map(([page, item]) => ({
+      source: localePath(defaultLocale, page, item),
+      destination: internalPath(page, item),
     }));
   },
   async redirects() {
-    return Object.values(PAGES).map((page) => ({
-      source: internalPath(page),
-      destination: localePath(defaultLocale, page),
+    return PATHS.map(([page, item]) => ({
+      source: internalPath(page, item),
+      destination: localePath(defaultLocale, page, item),
       permanent: true,
     }));
   },

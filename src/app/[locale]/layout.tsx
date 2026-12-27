@@ -11,8 +11,6 @@ import { hashHref } from "@/lib/sections";
 
 import "../globals.css";
 
-export const dynamicParams = false;
-
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }

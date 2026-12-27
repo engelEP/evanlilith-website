@@ -1105,9 +1105,12 @@ describe("admin API", () => {
       expect(cache).toContain("s-maxage");
       expect(page.nextCursor).toBeNull();
       expect(page.items).toHaveLength(published);
-      expect(page.items[0]).toMatchObject({
-        inquiryHref: "/en#contact",
-        product: { image: { src: expect.stringContaining(PHOTOS_URL) } },
+      expect(page.items[0]).toEqual({
+        id: expect.any(String),
+        name: expect.any(String),
+        image: expect.objectContaining({
+          src: expect.stringContaining(PHOTOS_URL),
+        }),
       });
       expect((await catalog("locale=es&search=secreta")).page.items).toEqual(
         [],
@@ -1118,13 +1121,12 @@ describe("admin API", () => {
     it("filters by collection and refuses anything else", async () => {
       const { page } = await catalog("locale=es&collection=butterflies");
 
+      expect(page.items).toHaveLength(
+        await db.product.count({
+          where: { status: "PUBLISHED", category: { slug: "butterflies" } },
+        }),
+      );
       expect(page.items.length).toBeGreaterThan(0);
-      expect(
-        page.items.every(
-          ({ product: { category } }: { product: { category: string } }) =>
-            category === "butterflies",
-        ),
-      ).toBe(true);
 
       for (const query of [
         "",

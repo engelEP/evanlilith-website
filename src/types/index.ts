@@ -32,9 +32,12 @@ export interface ProductListing {
   collectionName?: string;
 }
 
+/** What the catalog shows of a product. The rest is in its own page. */
+export type CatalogItem = Pick<Product, "id" | "name" | "image">;
+
 /** One page of the catalog. Without `nextCursor` it is the last one. */
-export interface ProductListingPage {
-  items: ProductListing[];
+export interface CatalogItemPage {
+  items: CatalogItem[];
   nextCursor: string | null;
 }
 
@@ -71,8 +74,12 @@ export interface SiteSettings {
 export interface NavLink {
   href: string;
   label: string;
-  /** The page the visitor is on. */
-  isCurrentPage?: boolean;
+}
+
+/** A page of the site, with the sections to list below it. */
+export interface NavPage extends NavLink {
+  isCurrent: boolean;
+  sections: readonly NavLink[];
 }
 
 export interface ContactChannel {

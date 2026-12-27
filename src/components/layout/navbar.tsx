@@ -4,9 +4,9 @@ import Link from "next/link";
 import { HeaderShell } from "@/components/layout/header-shell";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { MobileMenu } from "@/components/layout/mobile-menu";
-import { SectionNav } from "@/components/layout/section-nav";
+import { PageNav } from "@/components/layout/page-nav";
 import { Button } from "@/components/ui/button";
-import { navigationLinks } from "@/config/navigation";
+import { navigationPages } from "@/config/navigation";
 import { SITE } from "@/config/site";
 import { SECTION_IDS } from "@/constants";
 import { localePath, type Locale, type PageId } from "@/i18n/config";
@@ -23,13 +23,13 @@ interface NavbarProps {
 
 export function Navbar({ locale, page, dictionary }: NavbarProps) {
   const { common, nav, localeSwitcher } = dictionary;
-  const links = navigationLinks(locale, page, nav);
+  const pages = navigationPages(locale, page, nav);
   const action = {
     href: sectionHref(SECTION_IDS.contact, locale, page),
     label: nav.action,
   };
   const switcher = (
-    <LocaleSwitcher locale={locale} page={page} dictionary={localeSwitcher} />
+    <LocaleSwitcher locale={locale} dictionary={localeSwitcher} />
   );
 
   return (
@@ -55,9 +55,10 @@ export function Navbar({ locale, page, dictionary }: NavbarProps) {
           />
         </Link>
 
-        <SectionNav
+        <PageNav
           label={nav.label}
-          links={links}
+          submenuLabel={nav.submenu}
+          pages={pages}
           className="hidden lg:block"
         />
 
@@ -74,7 +75,7 @@ export function Navbar({ locale, page, dictionary }: NavbarProps) {
                 title: nav.menuTitle,
                 navigation: nav.label,
               }}
-              links={links}
+              pages={pages}
               action={action}
             >
               {switcher}

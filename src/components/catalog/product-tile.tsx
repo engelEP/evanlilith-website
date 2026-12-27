@@ -1,13 +1,13 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
 import { NailFrame } from "@/components/common/nail-frame";
 import { Photo } from "@/components/common/photo";
-import {
-  ProductDialog,
-  type ProductLabels,
-} from "@/components/products/product-dialog";
-import type { Locale } from "@/i18n/config";
-import { formatPrice } from "@/lib/format-price";
+import { type Locale, localePath, PAGES } from "@/i18n/config";
 import { cn } from "@/lib/utils";
-import type { ProductListing } from "@/types";
+import type { CatalogItem } from "@/types";
 
 /** Narrower photos would look blurred over a large tile. */
 const LARGE_PHOTO_MIN_WIDTH = 600;
@@ -16,26 +16,21 @@ const SMALL_SIZES = "(min-width: 80rem) 270px, (min-width: 48rem) 23vw, 46vw";
 const LARGE_SIZES = "(min-width: 80rem) 570px, (min-width: 48rem) 48vw, 92vw";
 
 interface ProductTileProps {
-  listing: ProductListing;
+  item: CatalogItem;
   isLarge: boolean;
   locale: Locale;
-  labels: ProductLabels;
 }
 
-/** A product of the mosaic. The rest of its data is in the detail. */
-export function ProductTile({
-  listing,
-  isLarge,
-  locale,
-  labels,
-}: ProductTileProps) {
-  const { image, price } = listing.product;
-  const zoom =
-    "object-cover transition-[scale] duration-250 motion-safe:group-hover:scale-103";
+/** Only the photo and the name: the rest is in the page of the product. */
+export function ProductTile({ item, isLarge, locale }: ProductTileProps) {
+  // Loading ahead every page on screen would be hundreds of requests.
+  const [wanted, setWanted] = useState(false);
+  const want = () => setWanted(true);
+  const { id, name, image } = item;
   const isFramed = isLarge && image.width < LARGE_PHOTO_MIN_WIDTH;
 
   return (
-    <article className="group relative flex h-full pressable-card flex-col">
+    <article className="group relative flex h-full flex-col transition-[scale] duration-160 active:motion-safe:scale-[0.97]">
       <div
         className={cn(
           "relative aspect-4/5 overflow-hidden rounded-card bg-muted",
@@ -60,7 +55,7 @@ export function ProductTile({
             alt={image.alt}
             fill
             sizes={isLarge ? LARGE_SIZES : SMALL_SIZES}
-            className={zoom}
+            className="object-cover transition-[scale] duration-250 motion-safe:group-hover:scale-103"
           />
         )}
       </div>
@@ -70,27 +65,16 @@ export function ProductTile({
           isLarge && "text-2xl",
         )}
       >
-        <ProductDialog listing={listing} locale={locale} labels={labels} />
+        <Link
+          href={localePath(locale, PAGES.catalog, id)}
+          prefetch={wanted ? null : false}
+          onPointerEnter={want}
+          onFocus={want}
+          className="after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:shadow-none! focus-visible:outline-none focus-visible:after:shadow-[0_0_0_7px_var(--background)] focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring focus-visible:after:outline-solid"
+        >
+          {name}
+        </Link>
       </h2>
-      {price ? (
-        <p className="mt-1 font-semibold">{formatPrice(price, locale)}</p>
-      ) : null}
     </article>
-  );
-}
-
-/** The place of a tile that is on its way. */
-export function TileSkeleton({ isLarge }: { isLarge: boolean }) {
-  return (
-    <div className="flex h-full flex-col">
-      <div
-        className={cn(
-          "aspect-4/5 skeleton rounded-card",
-          isLarge && "md:aspect-auto md:flex-1",
-        )}
-      />
-      <div className="mt-3 h-6 w-3/4 skeleton rounded-full" />
-      <div className="mt-2 h-5 w-1/3 skeleton rounded-full" />
-    </div>
   );
 }

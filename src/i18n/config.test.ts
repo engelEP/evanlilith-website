@@ -6,6 +6,7 @@ import {
   languageAlternates,
   localePath,
   PAGES,
+  translatePath,
 } from "@/i18n/config";
 
 describe("localePath", () => {
@@ -42,11 +43,35 @@ describe("languageAlternates", () => {
 
   it("maps each path", () => {
     expect(
-      languageAlternates(PAGES.home, (path) => `https://example.com${path}`),
+      languageAlternates(
+        PAGES.home,
+        "",
+        (path) => `https://example.com${path}`,
+      ),
     ).toEqual({
       es: "https://example.com/",
       en: "https://example.com/en",
       "x-default": "https://example.com/",
     });
+  });
+});
+
+describe("translatePath", () => {
+  it.each([
+    ["/", "/en"],
+    ["/es", "/en"],
+    ["/productos", "/en/products"],
+    ["/es/products", "/en/products"],
+    ["/productos/rosa", "/en/products/rosa"],
+    ["/es/products/rosa", "/en/products/rosa"],
+    ["/en/products/rosa", "/en/products/rosa"],
+    ["/unknown/rosa", "/en"],
+  ])("turns %s into English", (path, english) => {
+    expect(translatePath(path, "en")).toBe(english);
+  });
+
+  it("goes back to the default locale", () => {
+    expect(translatePath("/en/products/rosa", "es")).toBe("/productos/rosa");
+    expect(translatePath("/en", "es")).toBe("/");
   });
 });

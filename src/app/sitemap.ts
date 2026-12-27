@@ -1,15 +1,28 @@
 import type { MetadataRoute } from "next";
 
 import { env } from "@/config/env";
-import { languageAlternates, localePath, locales, PAGES } from "@/i18n/config";
+import { getProductSlugs } from "@/data/products";
+import {
+  languageAlternates,
+  localePath,
+  locales,
+  type PageId,
+  PAGES,
+} from "@/i18n/config";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const absolute = (path: string) => new URL(path, env.siteUrl).toString();
+  const slugs = await getProductSlugs();
+  const paths: [PageId, string][] = [
+    [PAGES.home, ""],
+    [PAGES.catalog, ""],
+    ...slugs.map((slug): [PageId, string] => [PAGES.catalog, slug]),
+  ];
 
-  return Object.values(PAGES).flatMap((page) =>
+  return paths.flatMap(([page, item]) =>
     locales.map((locale) => ({
-      url: absolute(localePath(locale, page)),
-      alternates: { languages: languageAlternates(page, absolute) },
+      url: absolute(localePath(locale, page, item)),
+      alternates: { languages: languageAlternates(page, item, absolute) },
     })),
   );
 }

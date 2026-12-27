@@ -1,8 +1,8 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import { ContactLinks } from "@/components/common/contact-links";
-import { NavAnchor } from "@/components/layout/nav-anchor";
-import { navigationLinks } from "@/config/navigation";
+import { navigationPages } from "@/config/navigation";
 import { SITE } from "@/config/site";
 import type { Locale, PageId } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
@@ -20,6 +20,9 @@ interface FooterProps {
 
 export function Footer({ locale, page, dictionary, channels }: FooterProps) {
   const { nav, footer, contact } = dictionary;
+  const links = navigationPages(locale, page, nav).flatMap(
+    ({ sections, ...link }) => [link, ...sections],
+  );
   // Pages are static, so this is the year of the latest build.
   const year = new Date().getFullYear();
 
@@ -38,12 +41,14 @@ export function Footer({ locale, page, dictionary, channels }: FooterProps) {
           <div className="flex flex-col gap-8 md:items-end">
             <nav aria-label={footer.navigationLabel}>
               <ul className="md:flex md:flex-wrap md:justify-end md:gap-x-7">
-                {navigationLinks(locale, page, nav).map((link) => (
-                  <li key={link.href}>
-                    <NavAnchor
-                      link={link}
+                {links.map(({ href, label }) => (
+                  <li key={href}>
+                    <Link
+                      href={href}
                       className="link-underline inline-flex min-h-11 items-center rounded-md"
-                    />
+                    >
+                      {label}
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -7,30 +7,30 @@ import {
   MOSAIC_GRID,
   tileClassName,
 } from "@/components/catalog/mosaic";
-import { ProductTile, TileSkeleton } from "@/components/catalog/product-tile";
-import { useCatalogPages } from "@/components/catalog/use-catalog-pages";
-import type { ProductLabels } from "@/components/products/product-dialog";
+import { ProductTile } from "@/components/catalog/product-tile";
+import { SkeletonTiles } from "@/components/catalog/skeleton-tiles";
+import {
+  lastQuery,
+  useCatalogPages,
+} from "@/components/catalog/use-catalog-pages";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { formatTemplate } from "@/lib/format-template";
 import { cn } from "@/lib/utils";
-import type { Category, ProductListingPage } from "@/types";
+import type { Category, CatalogItemPage } from "@/types";
 
 const SEARCH_DELAY_MS = 300;
 const SEARCH_MAX = 80;
-/** Tiles drawn while a page arrives: one turn of the mosaic. */
-const SKELETONS = 10;
 /** How far below the screen the next page starts to load. */
 const LOAD_AHEAD = "800px";
 
 interface ProductCatalogProps {
   /** The first page, which comes with the document. */
-  first: ProductListingPage;
+  first: CatalogItemPage;
   collections: readonly Pick<Category, "id" | "name">[];
   locale: Locale;
   labels: Dictionary["catalog"];
-  productLabels: ProductLabels;
 }
 
 /** Every product in a mosaic that grows as the visitor scrolls. */
@@ -39,11 +39,11 @@ export function ProductCatalog({
   collections,
   locale,
   labels,
-  productLabels,
 }: ProductCatalogProps) {
-  const [typed, setTyped] = useState("");
-  const [search, setSearch] = useState("");
-  const [collection, setCollection] = useState("");
+  const [last] = useState(() => lastQuery(locale));
+  const [typed, setTyped] = useState(last.search);
+  const [search, setSearch] = useState(last.search);
+  const [collection, setCollection] = useState(last.collection);
   const { items, nextCursor, status, loadMore } = useCatalogPages(
     first,
     locale,
@@ -124,17 +124,12 @@ export function ProductCatalog({
       </div>
 
       <ul className={MOSAIC_GRID} aria-busy={isLoading}>
-        {items.map((listing, index) => {
+        {items.map((item, index) => {
           const isLarge = isLargeTile(index, items.length, hasMore);
 
           return (
-            <li key={listing.product.id} className={tileClassName(isLarge)}>
-              <ProductTile
-                listing={listing}
-                isLarge={isLarge}
-                locale={locale}
-                labels={productLabels}
-              />
+            <li key={item.id} className={tileClassName(isLarge)}>
+              <ProductTile item={item} isLarge={isLarge} locale={locale} />
             </li>
           );
         })}
@@ -171,17 +166,4 @@ export function ProductCatalog({
       </div>
     </>
   );
-}
-
-/** Tiles that continue the mosaic from that place. */
-export function SkeletonTiles({ from = 0 }: { from?: number }) {
-  return Array.from({ length: SKELETONS }, (_, offset) => {
-    const isLarge = isLargeTile(from + offset, from + SKELETONS, true);
-
-    return (
-      <li key={`skeleton-${offset}`} className={tileClassName(isLarge)}>
-        <TileSkeleton isLarge={isLarge} />
-      </li>
-    );
-  });
 }

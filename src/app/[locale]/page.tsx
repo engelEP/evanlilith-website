@@ -25,6 +25,12 @@ import { buildContactChannels } from "@/lib/contact";
 import { toProductListings } from "@/lib/product-listings";
 import { hashHref } from "@/lib/sections";
 
+/**
+ * Any other language is an unknown address. Not in the layout, as the pages of
+ * the products would inherit it.
+ */
+export const dynamicParams = false;
+
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
 

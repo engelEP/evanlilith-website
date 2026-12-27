@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { CATALOG_API_PATH } from "@/constants";
 import type { Locale } from "@/i18n/config";
-import type { ProductListing, ProductListingPage } from "@/types";
+import type { CatalogItem, CatalogItemPage } from "@/types";
 
 export interface CatalogQuery {
   search: string;
@@ -10,19 +10,37 @@ export interface CatalogQuery {
   collection: string;
 }
 
-interface CatalogState extends ProductListingPage {
+interface CatalogState extends CatalogItemPage {
   key: string;
   status: "idle" | "loading" | "failed";
 }
 
-const NOTHING: ProductListing[] = [];
+interface Visit {
+  locale: Locale;
+  query: CatalogQuery;
+  state: CatalogState;
+}
+
+/**
+ * What the visitor was looking at, so that coming back from a product finds the
+ * same products and the same place. It lasts until the document is loaded again.
+ */
+let lastVisit: Visit | undefined;
+
+export function lastQuery(locale: Locale): CatalogQuery {
+  return lastVisit?.locale === locale
+    ? lastVisit.query
+    : { search: "", collection: "" };
+}
+
+const NOTHING: CatalogItem[] = [];
 
 async function fetchPage(
   locale: Locale,
   { search, collection }: CatalogQuery,
   cursor: string | null,
   signal: AbortSignal,
-): Promise<ProductListingPage> {
+): Promise<CatalogItemPage> {
   const query = new URLSearchParams({
     locale,
     ...(search && { search }),
@@ -43,7 +61,7 @@ async function fetchPage(
  * the document, so only the rest is asked for.
  */
 export function useCatalogPages(
-  first: ProductListingPage,
+  first: CatalogItemPage,
   locale: Locale,
   query: CatalogQuery,
 ) {
@@ -53,7 +71,11 @@ export function useCatalogPages(
     isStart
       ? { ...first, key, status: "idle" }
       : { items: NOTHING, nextCursor: null, key, status: "loading" };
-  const [state, setState] = useState(start);
+  const [state, setState] = useState(() =>
+    lastVisit?.locale === locale && lastVisit.state.key === key
+      ? lastVisit.state
+      : start(),
+  );
   const request = useRef<AbortController>(null);
 
   // Another query starts from its beginning, before anything is painted.
@@ -88,18 +110,24 @@ export function useCatalogPages(
   }
 
   const loadStart = useRef(() => {});
+  const needsStart = useRef(false);
 
   useEffect(() => {
     loadStart.current = () => void load(null);
+    needsStart.current = state.status === "loading" && state.items.length === 0;
+
+    if (state.status === "idle") {
+      lastVisit = { locale, query, state };
+    }
   });
 
   useEffect(() => {
-    if (!isStart) {
+    if (needsStart.current) {
       loadStart.current();
     }
 
     return () => request.current?.abort();
-  }, [key, isStart]);
+  }, [key]);
 
   return {
     ...state,
