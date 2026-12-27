@@ -1,9 +1,13 @@
+import Link from "next/link";
+
 import { ContentCarousel } from "@/components/common/content-carousel";
 import { Reveal } from "@/components/common/reveal";
 import { Section } from "@/components/common/section";
 import { ProductCard } from "@/components/products/product-card";
+import { productLabels } from "@/components/products/product-dialog";
+import { Button } from "@/components/ui/button";
 import { SECTION_IDS } from "@/constants";
-import type { Locale } from "@/i18n/config";
+import { type Locale, localePath, PAGES } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import type { ProductListing } from "@/types";
 
@@ -18,15 +22,8 @@ export function ProductsSection({
   locale,
   items,
 }: ProductsSectionProps) {
-  const { products, carousel, contact } = dictionary;
-  const labels = {
-    inquire: products.inquire,
-    inquireLabel: products.inquireLabel,
-    opensInNewTab: contact.opensInNewTab,
-    openDetail: products.openDetail,
-    closeDetail: products.closeDetail,
-    collectionLabel: products.collectionLabel,
-  };
+  const { products, carousel } = dictionary;
+  const labels = productLabels(dictionary);
 
   return (
     <Section
@@ -39,20 +36,26 @@ export function ProductsSection({
         <ContentCarousel
           label={carousel.productsLabel}
           labels={carousel}
+          autoplay
           itemClassName="basis-[78%] sm:basis-[45%] lg:basis-1/4"
         >
-          {items.map(({ product, inquiryHref, collectionName }) => (
+          {items.map((listing) => (
             <ProductCard
-              key={product.id}
-              product={product}
-              inquiryHref={inquiryHref}
-              collectionName={collectionName}
+              key={listing.product.id}
+              listing={listing}
               locale={locale}
               labels={labels}
             />
           ))}
         </ContentCarousel>
       </Reveal>
+      <div className="mt-8 flex justify-center lg:mt-12">
+        <Button asChild variant="outline" size="lg">
+          <Link href={localePath(locale, PAGES.catalog)}>
+            {products.viewAll}
+          </Link>
+        </Button>
+      </div>
     </Section>
   );
 }

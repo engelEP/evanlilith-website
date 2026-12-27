@@ -1,12 +1,20 @@
 import type { SectionId } from "@/constants";
+import { type Locale, localePath, type PageId, PAGES } from "@/i18n/config";
 
 /** In-page link to the element with that id. */
 export function hashHref(id: string): string {
   return `#${id}`;
 }
 
-export function sectionHref(id: SectionId): string {
-  return hashHref(id);
+/** A section of the home page, as seen from `page`. */
+export function sectionHref(
+  id: SectionId,
+  locale: Locale,
+  page: PageId,
+): string {
+  return page === PAGES.home
+    ? hashHref(id)
+    : `${localePath(locale)}${hashHref(id)}`;
 }
 
 export function sectionHeadingId(id: SectionId): string {

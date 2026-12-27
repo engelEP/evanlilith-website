@@ -17,14 +17,15 @@ import { ApiError } from "@/server/http/api-error";
 import { assertImages } from "@/server/images/assert-images";
 import { toImageResponse } from "@/server/images/image-response";
 
-const withImages = {
+const withDetails = {
   images: {
     orderBy: [{ position: "asc" }, { imageId: "asc" }],
     include: { image: true },
   },
+  _count: { select: { products: true } },
 } satisfies Prisma.CategoryInclude;
 
-type CategoryRow = Prisma.CategoryGetPayload<{ include: typeof withImages }>;
+type CategoryRow = Prisma.CategoryGetPayload<{ include: typeof withDetails }>;
 
 function toResponse(row: CategoryRow): CategoryResponse {
   return {
@@ -34,6 +35,7 @@ function toResponse(row: CategoryRow): CategoryResponse {
     description: { es: row.descriptionEs, en: row.descriptionEn },
     theme: row.theme,
     images: row.images.map(({ image }) => toImageResponse(image)),
+    productCount: row._count.products,
   };
 }
 
@@ -48,28 +50,63 @@ function notFound(): ApiError {
 export async function listCategories(): Promise<CategoryResponse[]> {
   const rows = await getDb().category.findMany({
     orderBy: [{ position: "asc" }, { slug: "asc" }],
-    include: withImages,
+    include: withDetails,
   });
 
   return rows.map(toResponse);
 }
 
+async function change(
+  tx: Prisma.TransactionClient,
+  id: string,
+  { name, description, theme, imageIds }: CategoryUpdate,
+): Promise<CategoryRow> {
+  if ((await tx.category.count({ where: { id } })) === 0) {
+    throw notFound();
+  }
+
+  if (imageIds) {
+    await assertImages(tx, imageIds);
+  }
+
+  return tx.category.update({
+    where: { id },
+    data: {
+      nameEs: name?.es,
+      nameEn: name?.en,
+      descriptionEs: description?.es,
+      descriptionEn: description?.en,
+      theme,
+      ...(imageIds && {
+        images: { deleteMany: {}, create: toPhotos(imageIds) },
+      }),
+    },
+    include: withDetails,
+  });
+}
+
+/** With the `id` of one that exists, it is the same request sent again. */
 export async function createCategory({
-  name,
-  description,
-  theme,
-  imageIds,
+  id,
+  ...input
 }: CategoryCreate): Promise<CategoryResponse> {
+  const { name, description, theme, imageIds } = input;
   const row = await getDb().$transaction(async (tx) => {
     await lock(tx, "categories");
-    await assertImages(tx, imageIds);
 
     const rows = await tx.category.findMany({
-      select: { slug: true, position: true },
+      select: { id: true, slug: true, position: true },
     });
+
+    if (id && rows.some((existing) => existing.id === id.toLowerCase())) {
+      return change(tx, id, input);
+    }
+
+    await assertImages(tx, imageIds);
 
     return tx.category.create({
       data: {
+        id,
         slug: freeSlug(slugify(name.es), new Set(rows.map(({ slug }) => slug))),
         nameEs: name.es,
         nameEn: name.en,
@@ -79,7 +116,7 @@ export async function createCategory({
         position: Math.max(-1, ...rows.map(({ position }) => position)) + 1,
         images: { create: toPhotos(imageIds) },
       },
-      include: withImages,
+      include: withDetails,
     });
   });
 
@@ -88,33 +125,12 @@ export async function createCategory({
 
 export async function updateCategory(
   id: string,
-  { name, description, theme, imageIds }: CategoryUpdate,
+  changes: CategoryUpdate,
 ): Promise<CategoryResponse> {
   const row = await getDb().$transaction(async (tx) => {
     await lock(tx, "categories");
 
-    if ((await tx.category.count({ where: { id } })) === 0) {
-      throw notFound();
-    }
-
-    if (imageIds) {
-      await assertImages(tx, imageIds);
-    }
-
-    return tx.category.update({
-      where: { id },
-      data: {
-        nameEs: name?.es,
-        nameEn: name?.en,
-        descriptionEs: description?.es,
-        descriptionEn: description?.en,
-        theme,
-        ...(imageIds && {
-          images: { deleteMany: {}, create: toPhotos(imageIds) },
-        }),
-      },
-      include: withImages,
-    });
+    return change(tx, id, changes);
   });
 
   return toResponse(row);

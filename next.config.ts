@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
-import { defaultLocale, localePath } from "./src/i18n/config";
+import {
+  defaultLocale,
+  internalPath,
+  localePath,
+  PAGES,
+} from "./src/i18n/config";
 import { storageRemotePattern } from "./src/lib/storage-url";
 
 /**
@@ -52,6 +57,13 @@ process.env.CONTENT_CACHE_VERSION ??= Date.now().toString(36);
 
 const storageUrl = process.env.STORAGE_PUBLIC_URL?.trim();
 
+/** Every page, and what is inside them. */
+const PATHS = [
+  [PAGES.home, ""],
+  [PAGES.catalog, ""],
+  [PAGES.catalog, ":slug"],
+] as const;
+
 const nextConfig = (phase: string): NextConfig => ({
   env: { CONTENT_CACHE_VERSION: process.env.CONTENT_CACHE_VERSION },
   images: {
@@ -79,18 +91,17 @@ const nextConfig = (phase: string): NextConfig => ({
     ];
   },
   async rewrites() {
-    return [
-      { source: localePath(defaultLocale), destination: `/${defaultLocale}` },
-    ];
+    return PATHS.map(([page, item]) => ({
+      source: localePath(defaultLocale, page, item),
+      destination: internalPath(page, item),
+    }));
   },
   async redirects() {
-    return [
-      {
-        source: `/${defaultLocale}`,
-        destination: localePath(defaultLocale),
-        permanent: true,
-      },
-    ];
+    return PATHS.map(([page, item]) => ({
+      source: internalPath(page, item),
+      destination: localePath(defaultLocale, page, item),
+      permanent: true,
+    }));
   },
 });
 

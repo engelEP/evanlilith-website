@@ -3,21 +3,13 @@ import { notFound } from "next/navigation";
 
 import { fontVariables } from "@/app/fonts";
 import { env } from "@/config/env";
-import { SITE } from "@/config/site";
 import { MAIN_CONTENT_ID } from "@/constants";
-import {
-  isLocale,
-  languageAlternates,
-  localePath,
-  locales,
-  openGraphLocales,
-} from "@/i18n/config";
+import { isLocale, locales, PAGES } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { pageMetadata } from "@/lib/page-metadata";
 import { hashHref } from "@/lib/sections";
 
 import "../globals.css";
-
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -33,36 +25,10 @@ export async function generateMetadata({
   }
 
   const { meta } = getDictionary(locale);
-  const path = localePath(locale);
 
   return {
     metadataBase: new URL(env.siteUrl),
-    title: meta.title,
-    description: meta.description,
-    alternates: {
-      canonical: path,
-      languages: languageAlternates(),
-    },
-    openGraph: {
-      type: "website",
-      siteName: SITE.fullName,
-      title: meta.title,
-      description: meta.description,
-      url: path,
-      locale: openGraphLocales[locale],
-      alternateLocale: locales
-        .filter((item) => item !== locale)
-        .map((item) => openGraphLocales[item]),
-      images: [
-        {
-          url: SITE.shareImage.src,
-          width: SITE.shareImage.width,
-          height: SITE.shareImage.height,
-          alt: meta.shareImageAlt,
-        },
-      ],
-    },
-    twitter: { card: "summary_large_image" },
+    ...pageMetadata(locale, PAGES.home, meta),
   };
 }
 

@@ -7,6 +7,8 @@ import {
   ERROR_CODES,
   FIELD_CODES,
   type ImageCreate,
+  type ImageFilter,
+  type ImagePageResponse,
   type ImageResponse,
   type ImageUpdate,
   PHOTO_MAX_BYTES,
@@ -122,13 +124,23 @@ async function discard(removal: Promise<void>): Promise<void> {
   });
 }
 
-/** Every photo, newest first, to choose from. */
-export async function listImages(): Promise<ImageResponse[]> {
+/** One page of the uploaded photos, newest first, to choose from. */
+export async function listImages({
+  cursor,
+  limit,
+}: ImageFilter): Promise<ImagePageResponse> {
+  // One more than asked, to know whether there is another page.
   const rows = await getDb().image.findMany({
-    orderBy: [{ createdAt: "desc" }, { path: "asc" }],
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
   });
+  const images = rows.slice(0, limit);
 
-  return rows.map(toImageResponse);
+  return {
+    images: images.map(toImageResponse),
+    nextCursor: rows.length > limit ? (images.at(-1)?.id ?? null) : null,
+  };
 }
 
 export async function updateImage(

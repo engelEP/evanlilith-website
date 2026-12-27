@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SECTION_IDS } from "@/constants";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { PAGE_CONTAINER } from "@/lib/class-names";
-import { sectionHeadingId, sectionHref } from "@/lib/sections";
+import { sectionHeadingId, hashHref } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 import type { ImageAsset } from "@/types";
 
@@ -67,14 +67,10 @@ export function HeroSection({ dictionary, image }: HeroSectionProps) {
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
             <Button asChild>
-              <a href={sectionHref(SECTION_IDS.products)}>
-                {hero.primaryAction}
-              </a>
+              <a href={hashHref(SECTION_IDS.products)}>{hero.primaryAction}</a>
             </Button>
             <Button asChild variant="outline">
-              <a href={sectionHref(SECTION_IDS.contact)}>
-                {hero.secondaryAction}
-              </a>
+              <a href={hashHref(SECTION_IDS.contact)}>{hero.secondaryAction}</a>
             </Button>
           </div>
         </div>

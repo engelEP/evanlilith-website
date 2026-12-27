@@ -12,8 +12,10 @@ export const es = {
   },
   nav: {
     label: "Principal",
-    links: {
-      products: "Productos",
+    pages: { home: "Inicio", catalog: "Productos" },
+    submenu: "Secciones de inicio",
+    sections: {
+      products: "Destacados",
       collections: "Colecciones",
       gallery: "Galería",
       about: "Nosotros",
@@ -44,6 +46,25 @@ export const es = {
     closeDetail: "Cerrar detalle",
     collectionLabel: "Colección",
     inquiryMessage: "Hola, me interesa el diseño “{name}”.",
+    viewAll: "Ver todos los diseños",
+  },
+  catalog: {
+    metaTitle: "Todos los diseños | EvanLilith Press On Nails",
+    metaDescription:
+      "Todas las uñas press on de EvanLilith: busca por nombre o elige una colección.",
+    title: "Todos los diseños",
+    description: "Busca por nombre o elige una colección.",
+    search: "Buscar por nombre",
+    collectionsLabel: "Colecciones",
+    allCollections: "Todas",
+    loading: "Cargando diseños",
+    empty: "Todavía no hay diseños publicados.",
+    notFound: "Ningún diseño coincide con «{text}».",
+    failed: "No pudimos cargar los diseños.",
+    retry: "Reintentar",
+    back: "Volver a todos los diseños",
+    gone: "Este diseño ya no está disponible",
+    goneText: "Puede que se haya retirado. Mira los demás.",
   },
   collections: {
     title: "Colecciones",
@@ -87,8 +108,6 @@ export const es = {
     slideLabel: "{current} de {total}",
     previous: "Anterior",
     next: "Siguiente",
-    pause: "Pausar el avance automático",
-    play: "Activar el avance automático",
     productsLabel: "Diseños destacados",
     collectionsLabel: "Colecciones",
     galleryLabel: "Fotos de la galería",

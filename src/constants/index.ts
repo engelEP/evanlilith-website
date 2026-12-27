@@ -14,6 +14,14 @@ export const SECTION_IDS = {
 
 export type SectionId = (typeof SECTION_IDS)[keyof typeof SECTION_IDS];
 
+/** Slides of a carousel. The rest is in the page of all the products. */
+export const CAROUSEL_MAX = 10;
+
+/** A multiple of the ten tiles after which the mosaic repeats. */
+export const CATALOG_PAGE_SIZE = 20;
+
+export const CATALOG_API_PATH = "/api/products";
+
 /** One cache tag per type of content, to refresh only what changed. */
 export const CONTENT_TAGS = {
   products: "products",

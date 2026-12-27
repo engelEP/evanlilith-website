@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
@@ -9,6 +8,7 @@ import {
   type CarouselLabels,
   ContentCarousel,
 } from "@/components/common/content-carousel";
+import { Photo } from "@/components/common/photo";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { Dictionary } from "@/i18n/dictionaries/es";
@@ -91,7 +91,7 @@ export function GalleryCarousel({
                   width: `calc(${STRIP_HEIGHT} * ${ratio})`,
                 }}
               >
-                <Image
+                <Photo
                   src={item.image.src}
                   alt=""
                   fill
@@ -125,7 +125,7 @@ export function GalleryCarousel({
               <div
                 key={shown.id}
                 className={cn(
-                  "flex size-full items-center justify-center",
+                  "relative flex size-full items-center justify-center",
                   direction !== 0 &&
                     "transition-[opacity,translate] duration-200 starting:opacity-0",
                   direction === 1 && "motion-safe:starting:translate-x-6",

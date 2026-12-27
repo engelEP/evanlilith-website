@@ -4,7 +4,7 @@ import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 
 import type { CONTENT_TAGS } from "@/constants";
-import { localePath, locales } from "@/i18n/config";
+import { localePath, locales, PAGES } from "@/i18n/config";
 
 type ContentTag = (typeof CONTENT_TAGS)[keyof typeof CONTENT_TAGS];
 
@@ -25,12 +25,16 @@ export function refreshSite(request: Request, tags: readonly ContentTag[]) {
 
   after(async () => {
     await Promise.allSettled(
-      locales.map((locale) =>
-        fetch(new URL(localePath(locale), origin), {
-          cache: "no-store",
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        }),
-      ),
+      locales
+        .flatMap((locale) =>
+          Object.values(PAGES).map((page) => localePath(locale, page)),
+        )
+        .map((path) =>
+          fetch(new URL(path, origin), {
+            cache: "no-store",
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+          }),
+        ),
     );
   });
 }

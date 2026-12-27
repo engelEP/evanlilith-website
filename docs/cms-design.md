@@ -175,8 +175,9 @@ model SiteSettings {
 Rules checked by the API:
 
 - A product can be a draft with missing texts. To publish, it needs a photo, and its name, description and alt text in both languages.
-- Prices are in USD or NIO, with up to two decimals. Price and currency are set together or not at all. Without them, the site shows no price, as today.
+- Prices are in USD or MXN, with up to two decimals. Price and currency are set together or not at all. Without them, the site shows no price, as today.
 - Products are archived, not deleted.
+- At most 10 products are featured (`FEATURED_MAX`), counting drafts and not archived ones. Only they have an order, which is the one of the home page. A product that becomes featured goes last.
 - The slug comes from the Spanish name when the product is created, and never changes.
 
 Collections have no drafts, so they are always complete, with one to three photos.
@@ -197,22 +198,26 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 |---|---|
 | `GET /config` | Supabase URL and publishable key. The only public endpoint |
 | `GET /me` | Check the session when the app opens |
-| `GET /products?status=` | List, in order |
+| `GET /products?status=&search=&cursor=&limit=` | One page, newest first |
+| `GET /products/featured` | The featured ones, in order |
 | `POST /products` | Create a draft |
 | `GET /products/:id` | Read one |
 | `PATCH /products/:id` | Edit any field, including `status` |
-| `PUT /products/order` | Save the order: the full list of ids |
+| `PUT /products/order` | Save the order of the featured ones: all their ids |
 | `GET /categories`, `POST /categories` | List and create collections |
 | `PATCH /categories/:id`, `DELETE /categories/:id` | Edit, or delete one without products |
 | `PUT /categories/order` | Save the order |
 | `GET /gallery`, `PUT /gallery` | Read and replace the ordered list |
-| `GET /images` | Every photo, to choose from |
+| `GET /images?cursor=&limit=` | One page of the photos, newest first, to choose from |
 | `GET /settings`, `PATCH /settings` | Contact channels, and the hero and About texts |
 | `POST /uploads` | One-time URL to upload a photo |
 | `POST /images` | Turn an upload into a photo of the site |
 | `PATCH /images/:id` | Edit its alt text |
 
 - Bodies are validated with `zod`. Unknown fields are rejected.
+- **The server does the work, and the app only shows it.** Lists that can grow come in pages of 30 (60 at most), with a `nextCursor`. Searching, filtering, counting the products of a collection and making thumbnails happen here too.
+- The search looks for every word in both names, without accents or capitals. It is plain SQL: a thousand products need no index or extension.
+- The app chooses the `id` of a new product or collection. The same `POST` sent again updates that row, so repeating it after a lost answer never makes two.
 - Errors share one shape. `code` is stable and the app translates it:
 
 ```json
@@ -224,7 +229,7 @@ Base path `/api/admin/v1`. JSON, Node.js runtime, `Cache-Control: no-store`.
 | `400` | Invalid body, query or JSON |
 | `401` / `403` | No valid session / not the administrator |
 | `404` | Not found |
-| `409` | Publishing something incomplete, or an order that does not list every product |
+| `409` | Publishing something incomplete, an order that does not list every item, or one featured product too many |
 | `413` / `415` | Body over 64 KB / not JSON |
 | `503` | The CMS is not configured, or the signing keys or the photo storage cannot be reached |
 | `500` | Unexpected. Logged without tokens or bodies, and the client gets no detail |
@@ -371,5 +376,5 @@ Security tests required in phase 2: no token, expired token, wrong signature, wr
 ## 12. Open questions
 
 1. Supabase region: the one closest to the Vercel functions, which should be checked first.
-2. Currency for prices: USD and NIO are allowed until the owner decides.
+2. Currency for prices: decided, USD and MXN.
 3. Who creates the Supabase account, so that the business owns it.

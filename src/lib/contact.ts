@@ -1,4 +1,4 @@
-import { CONTACT_CHANNEL_IDS, SECTION_IDS } from "@/constants";
+import { CONTACT_CHANNEL_IDS } from "@/constants";
 import type { ContactChannel, ContactSettings } from "@/types";
 
 const WHATSAPP_BASE_URL = "https://wa.me/";
@@ -25,12 +25,13 @@ export function buildContactChannels(
   return candidates.flatMap(({ id, href }) => (href ? [{ id, href }] : []));
 }
 
-/** WhatsApp link with a prefilled message, or the contact section anchor. */
+/** WhatsApp link with a prefilled message, or the contact section. */
 export function buildProductInquiryHref(
   whatsappNumber: string | undefined,
   message: string,
+  contactHref: string,
 ): string {
   return whatsappNumber
     ? `${WHATSAPP_BASE_URL}${whatsappNumber}?text=${encodeURIComponent(message)}`
-    : `#${SECTION_IDS.contact}`;
+    : contactHref;
 }

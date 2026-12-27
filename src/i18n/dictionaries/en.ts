@@ -14,8 +14,10 @@ export const en: Dictionary = {
   },
   nav: {
     label: "Main",
-    links: {
-      products: "Designs",
+    pages: { home: "Home", catalog: "Products" },
+    submenu: "Sections of the home page",
+    sections: {
+      products: "Featured",
       collections: "Collections",
       gallery: "Gallery",
       about: "About",
@@ -46,6 +48,25 @@ export const en: Dictionary = {
     closeDetail: "Close details",
     collectionLabel: "Collection",
     inquiryMessage: "Hi, I’m interested in the “{name}” design.",
+    viewAll: "See every design",
+  },
+  catalog: {
+    metaTitle: "Every design | EvanLilith Press On Nails",
+    metaDescription:
+      "Every EvanLilith press-on nail design: search by name or pick a collection.",
+    title: "Every design",
+    description: "Search by name or pick a collection.",
+    search: "Search by name",
+    collectionsLabel: "Collections",
+    allCollections: "All",
+    loading: "Loading designs",
+    empty: "There are no published designs yet.",
+    notFound: "No design matches “{text}”.",
+    failed: "We could not load the designs.",
+    retry: "Try again",
+    back: "Back to every design",
+    gone: "This design is no longer available",
+    goneText: "It may have been withdrawn. See the others.",
   },
   collections: {
     title: "Collections",
@@ -89,8 +110,6 @@ export const en: Dictionary = {
     slideLabel: "{current} of {total}",
     previous: "Previous",
     next: "Next",
-    pause: "Pause automatic scrolling",
-    play: "Start automatic scrolling",
     productsLabel: "Featured designs",
     collectionsLabel: "Collections",
     galleryLabel: "Gallery photos",

@@ -26,6 +26,8 @@ Every section answers one question and has its own silhouette. No two neighbors 
 | About | Who makes this? | Process photo bleeding off one side of the screen, one large sentence beside it |
 | Contact | How do I ask? | Lavender ground again, centered, the orbit passing behind the headline, three drawn nails coming up from the footer |
 
+The page of all the products is photo world: a white ground, a plain large title, and a mosaic of photos with only their name. The rest of a product is in its own page: the photo on one side, the name large and the facts on the other. Each large tile sits beside four small ones, and they alternate sides. On phones there are two columns and a large tile takes the whole width. A photo under 600 px wide would blur in a large tile, so there it sits inside the nail outline on lavender.
+
 - Collection panels take their ground from the palette: lavender, petal, mist, white with an ink outline. Fanned photos use the nail outline from the hero at a small scale.
 - Drawn nails: flat fills, ink outlines, only designs that exist in the photos. They appear only in the contact section and never replace a product photo.
 - Small photos stay small. A 264 px crop is shown at about 300 CSS px in the desktop product row. It grows on phones, in the gallery strip and in dialogs, never beyond twice its size in dialogs.
@@ -46,7 +48,8 @@ Every section answers one question and has its own silhouette. No two neighbors 
 - Curves: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`, `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`.
 - **Opening moment:** when the page opens, the orbit draws itself around the nail and the sparkles land as it closes. It runs once, in CSS, and never delays the hero image or the buttons.
 - **Feedback** (press, hover, dialog): under 300 ms. Drawers may take up to 500 ms.
-- Carousels advance on their own every 5 seconds, only while in view and unused, and can be paused.
+- The featured products advance on their own every 5 seconds, only while in view, until somebody uses them. The other carousels stay still.
+- **Loading:** photos of the content, and tiles on their way, show a skeleton with their exact shape, breathing between two lilac tones. Logos and the photos of the design have none.
 - No parallax, other idle loops or scroll hijacking.
 - Hover motion only on devices that hover. Reduced motion keeps short opacity changes and removes movement.
 

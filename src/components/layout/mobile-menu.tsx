@@ -1,10 +1,10 @@
 "use client";
 
 import { MenuIcon } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useCloseOnLink } from "@/components/common/use-close-on-link";
-import type { NavLink } from "@/components/layout/section-nav";
 import { useCurrentSection } from "@/components/layout/use-current-section";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { DESKTOP_QUERY } from "@/constants";
+import type { NavLink, NavPage } from "@/types";
 
 interface MobileMenuProps {
   labels: {
@@ -23,7 +24,7 @@ interface MobileMenuProps {
     title: string;
     navigation: string;
   };
-  links: readonly NavLink[];
+  pages: readonly NavPage[];
   action: NavLink;
   /** Server-rendered extras shown below the links. */
   children?: ReactNode;
@@ -31,7 +32,7 @@ interface MobileMenuProps {
 
 export function MobileMenu({
   labels,
-  links,
+  pages,
   action,
   children,
 }: MobileMenuProps) {
@@ -39,7 +40,9 @@ export function MobileMenu({
   const { handleClick, handleCloseAutoFocus } = useCloseOnLink(() =>
     setOpen(false),
   );
-  const current = useCurrentSection(links.map((link) => link.href));
+  const current = useCurrentSection(
+    pages.flatMap(({ sections }) => sections.map(({ href }) => href)),
+  );
 
   // The menu belongs to the narrow layout: its trigger is gone on desktop.
   useEffect(() => {
@@ -81,21 +84,36 @@ export function MobileMenu({
         <div className="-mt-2 flex min-h-0 flex-col gap-4 overflow-x-hidden overflow-y-auto pt-2">
           <nav aria-label={labels.navigation} className="px-6">
             <ul className="divide-y">
-              {links.map((link) => (
-                <li key={link.href} data-menu-item>
-                  <a
-                    href={link.href}
-                    aria-current={
-                      link.href === current ? "location" : undefined
-                    }
-                    className="group/item flex min-h-13 pressable items-center justify-between rounded-md text-lg font-medium aria-[current=location]:text-link"
+              {pages.map(({ href, label, isCurrent, sections }) => (
+                <li key={href} data-menu-item className="py-1">
+                  <Link
+                    href={href}
+                    aria-current={isCurrent ? "page" : undefined}
+                    className="flex min-h-13 pressable items-center rounded-md font-heading text-xl font-medium aria-[current]:text-link"
                   >
-                    {link.label}
-                    <span
-                      aria-hidden
-                      className="size-2 rounded-full bg-link opacity-0 group-aria-[current=location]/item:opacity-100"
-                    />
-                  </a>
+                    {label}
+                  </Link>
+                  {sections.length > 0 ? (
+                    <ul className="mb-2 border-l-2 pl-4">
+                      {sections.map((section) => (
+                        <li key={section.href}>
+                          <a
+                            href={section.href}
+                            aria-current={
+                              section.href === current ? "location" : undefined
+                            }
+                            className="group/item flex min-h-11 pressable items-center justify-between rounded-md aria-[current]:text-link"
+                          >
+                            {section.label}
+                            <span
+                              aria-hidden
+                              className="size-2 rounded-full bg-link opacity-0 group-aria-[current]/item:opacity-100"
+                            />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </li>
               ))}
             </ul>

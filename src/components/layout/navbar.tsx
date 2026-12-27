@@ -4,12 +4,12 @@ import Link from "next/link";
 import { HeaderShell } from "@/components/layout/header-shell";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { MobileMenu } from "@/components/layout/mobile-menu";
-import { SectionNav } from "@/components/layout/section-nav";
+import { PageNav } from "@/components/layout/page-nav";
 import { Button } from "@/components/ui/button";
-import { NAVIGATION_SECTIONS } from "@/config/navigation";
+import { navigationPages } from "@/config/navigation";
 import { SITE } from "@/config/site";
 import { SECTION_IDS } from "@/constants";
-import { localePath, type Locale } from "@/i18n/config";
+import { localePath, type Locale, type PageId } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { PAGE_CONTAINER } from "@/lib/class-names";
 import { sectionHref } from "@/lib/sections";
@@ -17,16 +17,17 @@ import { cn } from "@/lib/utils";
 
 interface NavbarProps {
   locale: Locale;
+  page: PageId;
   dictionary: Dictionary;
 }
 
-export function Navbar({ locale, dictionary }: NavbarProps) {
+export function Navbar({ locale, page, dictionary }: NavbarProps) {
   const { common, nav, localeSwitcher } = dictionary;
-  const links = NAVIGATION_SECTIONS.map((id) => ({
-    href: sectionHref(id),
-    label: nav.links[id],
-  }));
-  const action = { href: sectionHref(SECTION_IDS.contact), label: nav.action };
+  const pages = navigationPages(locale, page, nav);
+  const action = {
+    href: sectionHref(SECTION_IDS.contact, locale, page),
+    label: nav.action,
+  };
   const switcher = (
     <LocaleSwitcher locale={locale} dictionary={localeSwitcher} />
   );
@@ -54,9 +55,10 @@ export function Navbar({ locale, dictionary }: NavbarProps) {
           />
         </Link>
 
-        <SectionNav
+        <PageNav
           label={nav.label}
-          links={links}
+          submenuLabel={nav.submenu}
+          pages={pages}
           className="hidden lg:block"
         />
 
@@ -73,7 +75,7 @@ export function Navbar({ locale, dictionary }: NavbarProps) {
                 title: nav.menuTitle,
                 navigation: nav.label,
               }}
-              links={links}
+              pages={pages}
               action={action}
             >
               {switcher}
