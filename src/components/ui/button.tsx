@@ -11,7 +11,6 @@ const buttonVariants = cva(
       variant: {
         default: "trim raised bg-primary text-primary-foreground hover:bg-trim",
         outline: "trim pressable bg-background text-foreground hover:bg-trim",
-        ghost: "pressable text-foreground hover:bg-trim",
       },
       size: {
         default: "min-h-11 px-6 py-2",

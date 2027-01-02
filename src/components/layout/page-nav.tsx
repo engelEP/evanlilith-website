@@ -153,7 +153,7 @@ function PageItem({ page, allLabel }: { page: NavPage; allLabel: string }) {
                       section.href === current ? "location" : undefined
                     }
                     onClick={close}
-                    className="group/nail flex w-26 flex-col items-center gap-3 rounded-2xl px-1 pt-4 pb-2.5 text-center font-heading font-medium transition-colors hover:bg-trim aria-[current]:not-hover:bg-secondary"
+                    className="group/nail flex w-31 flex-col items-center gap-3 rounded-2xl px-1 pt-4 pb-2.5 text-center font-heading font-medium transition-colors hover:bg-trim aria-[current]:not-hover:bg-secondary"
                   >
                     <span data-submenu-item>
                       <SectionNail

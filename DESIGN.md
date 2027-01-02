@@ -6,12 +6,12 @@ Visual source of truth for EvanLilith Press On Nails. Direction set with Taste S
 
 The logo is a glossy sticker: lavender letters, thick ink outline, an orbit and a few sparkles. The nails are tiny detailed pictures. The page keeps the sticker graphics large, flat and few, so that the nails provide all the detail.
 
-- **Sticker world:** flat lavender, ink outlines, Fredoka headlines, the orbit. Used to open and close the page.
+- **Sticker world:** flat lavender, ink outlines, DynaPuff headlines, the orbit. Used to open and close the page.
 - **Photo world:** white, mist and petal grounds with quiet type. Used wherever the visitor looks at nails.
 
 ## Fixed
 
-Approved by the owner. Refine, do not replace: palette, Fredoka and Figtree, the hero concept (nail-shaped photo circled by the orbit), one infinite carousel (the featured products), product detail dialog, ES/EN switch.
+Approved by the owner. Refine, do not replace: palette, DynaPuff and Figtree, the hero concept (nail-shaped photo circled by the orbit), one infinite carousel (the featured products), product detail dialog, ES/EN switch.
 
 ## Composition
 
@@ -37,12 +37,14 @@ The page of all the products is photo world: a white ground, a plain large title
 
 ## Type
 
+DynaPuff has the inflated letters of the logo. It is only for titles, names and the menu: everything that is read, and the buttons, use Figtree.
+
 | Role | Style |
 |---|---|
-| Hero | Fredoka 500, fluid 40 to 74 px, line height 1.05 |
-| Section title | Fredoka 500, 30 to 48 px |
-| Collection name | Fredoka 500, 36 to 64 px |
-| Card title | Fredoka 500, 20 px |
+| Hero | DynaPuff 500, fluid 40 to 74 px, line height 1.05 |
+| Section title | DynaPuff 500, 30 to 48 px |
+| Collection name | DynaPuff 500, 36 to 64 px |
+| Card title | DynaPuff 500, 20 px |
 | Body | Figtree 400, 16 to 20 px, at most 65 characters, `text-wrap: pretty` |
 
 ## Motion
@@ -58,7 +60,7 @@ The page of all the products is photo world: a white ground, a plain large title
 
 ### Scroll
 
-Each section enters once, in its own way, 400 to 700 ms with `--ease-out`. The same fade repeated on every section is not allowed.
+Each section enters once, in its own way, 400 to 700 ms with `--ease-out`. The same fade repeated on every section is not allowed. The gallery is the exception: its photos enter one by one, up to 900 ms, also when a link leads to the section.
 
 | Section | Entrance |
 |---|---|
@@ -73,13 +75,12 @@ Each section enters once, in its own way, 400 to 700 ms with `--ease-out`. The s
 
 ### Borders and buttons
 
-Black lines and fills fight the pastels, so the interface has none. Ink stays for text, icons and the drawn identity: logo, orbit, sparkles and nail outlines.
+Black lines and fills fight the pastels, so the interface has none. Ink is a dark plum, never black. It stays for text, icons and the drawn identity: logo, orbit, sparkles and nail outlines.
 
 - **Border:** a 2 px soft pink line (`--trim`), never thicker, the `trim` utility. Two white glints run around it once when it appears, and keep running while it is pointed at or focused with the keyboard. At rest it is all pink, so it never breaks on white. `components/common/sticker.tsx` puts it on any element; buttons already wear it. Do not write another border for a control.
 - **Main action:** petal sticker (`bg-primary`, the same pale pink as `bg-accent`). One per group.
 - **Other actions:** white.
-
-- **Hover:** every control fills with `bg-trim`, the pink of its border, whatever its ground. It stands out from white, petal and lavender, and ink on it reads at 9:1. Text links keep their underline.
+- **Hover:** every control fills with `bg-trim`, the pink of its border, whatever its ground. It stands out from white, petal and lavender, and ink on it reads at 7:1. Text links keep their underline.
 
 ### Menus
 

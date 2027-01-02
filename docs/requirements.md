@@ -19,15 +19,16 @@ No i18n library. The Spanish dictionary defines the shape and the English one mu
 
 | Token | Value | shadcn/ui role |
 |---|---|---|
-| Ink | `#120C18` | `foreground`, `primary` |
-| Lavender | `#E6BCF8` | `brand` (added token), `brand-foreground` is ink |
+| Ink | `#3A1D4A` | `foreground` |
+| Lavender | `#E3D3FA` | `brand` (added token), `brand-foreground` is ink |
 | Violet | `#7A3D9C` | `link` (added token), `ring` |
-| Mist | `#F8EEFC` | `secondary`, `muted` |
-| Petal | `#F7DBE0` | `accent` |
-| Mauve gray | `#65586D` | `muted-foreground` |
+| Mist | `#F8F3FE` | `secondary`, `muted` |
+| Petal | `#FADFE6` | `accent`, `primary` |
+| Rose | `#F0A9C0` | `trim` (added token): borders and hover |
+| Mauve gray | `#6A5676` | `muted-foreground` |
 | White | `#FFFFFF` | `background`, `card` |
 
-- Headings use Fredoka (500), body uses Figtree, both through `next/font/google`.
+- Headings use DynaPuff (500), body uses Figtree, both through `next/font/google`.
 - Pill buttons, 24 px radius on image cards, thin pink borders, almost no shadow.
 - Light theme only.
 - Signature element: a nail-shaped photo circled by the orbit from the logo, with four-point sparkles. The orbit appears only in the hero and the contact section; the nail outline also frames the small photos in the collection panels.
@@ -42,7 +43,7 @@ Order: navbar, hero, featured products, collections, gallery, about, contact, fo
 | Navbar | Sticky, logo, section links, locale switcher, "Consultar" action, accessible mobile menu |
 | Hero | Lavender ground, `h1`, short text, two actions, signature photo |
 | Featured products | Carousel of product cards and a link to all of them: photo, name, description, price only when defined, inquiry link. The whole card opens the product detail. On phones the description is only in the detail |
-| Collections | Bento of color panels, all in view: name, description and up to three photos of that style. On phones the small panels show only the name. Each one opens the page of all the products with that collection |
+| Collections | Bento of color panels, all in view: name, description and up to three photos of that style. On phones and tablets the small panels show only the name. Each one opens the page of all the products with that collection |
 | Gallery | Wall of up to 10 photos in several sizes, edge to edge, that open in an accessible lightbox with previous and next controls |
 | About | Process photo and brand message limited to what the photos show |
 | Contact | Only configured channels; a neutral message when there are none; decorative drawn nails |

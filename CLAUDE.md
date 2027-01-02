@@ -146,7 +146,7 @@ Installed on each computer in `.claude/skills/`, which Git ignores: they are thi
 ## Styling
 
 - Use the design tokens in `src/app/globals.css` (`bg-primary`, `text-muted-foreground`). No raw hex values in components.
-- Text on lavender is always ink. White on lavender fails contrast at 1.6:1.
+- Text on lavender is always ink. White on lavender fails contrast at 1.4:1.
 - Design mobile first and check 360, 768, 1024 and 1440 px.
 
 ## Accessibility and performance

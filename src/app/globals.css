@@ -5,26 +5,26 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #120c18;
+  --foreground: #3a1d4a;
   --card: #ffffff;
-  --card-foreground: #120c18;
+  --card-foreground: #3a1d4a;
   --popover: #ffffff;
-  --popover-foreground: #120c18;
-  --primary: #f7dbe0;
-  --primary-foreground: #120c18;
-  --secondary: #f8eefc;
-  --secondary-foreground: #120c18;
-  --muted: #f8eefc;
-  --muted-foreground: #65586d;
-  --accent: #f7dbe0;
-  --accent-foreground: #120c18;
-  --brand: #e6bcf8;
-  --brand-foreground: #120c18;
+  --popover-foreground: #3a1d4a;
+  --primary: #fadfe6;
+  --primary-foreground: #3a1d4a;
+  --secondary: #f8f3fe;
+  --secondary-foreground: #3a1d4a;
+  --muted: #f8f3fe;
+  --muted-foreground: #6a5676;
+  --accent: #fadfe6;
+  --accent-foreground: #3a1d4a;
+  --brand: #e3d3fa;
+  --brand-foreground: #3a1d4a;
   --link: #7a3d9c;
   --ring: #7a3d9c;
-  --trim: #eea3bc;
-  --border: #eadcf1;
-  --input: #eadcf1;
+  --trim: #f0a9c0;
+  --border: #e9def6;
+  --input: #e9def6;
   --radius: 0.75rem;
   --navbar-height: 4.5rem;
   color-scheme: light;
@@ -63,7 +63,7 @@
   --radius-lg: var(--radius);
   --radius-card: 1.5rem;
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-dynapuff), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Paints of the drawn nails, taken from the photographed designs. */
@@ -127,7 +127,7 @@
 @property --trim-glint {
   syntax: "<color>";
   inherits: false;
-  initial-value: #eea3bc;
+  initial-value: #f0a9c0;
 }
 
 @keyframes trim-turn {

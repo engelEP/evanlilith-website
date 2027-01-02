@@ -28,15 +28,10 @@ const NAILS: Record<NavSection["id"], { polish: string; Sticker: LucideIcon }> =
 interface SectionNailProps {
   id: NavSection["id"];
   className?: string;
-  stickerClassName?: string;
 }
 
 /** A painted nail that stands for a section in the menus. Decorative. */
-export function SectionNail({
-  id,
-  className,
-  stickerClassName,
-}: SectionNailProps) {
+export function SectionNail({ id, className }: SectionNailProps) {
   const { polish, Sticker } = NAILS[id];
 
   return (
@@ -47,7 +42,7 @@ export function SectionNail({
         className,
       )}
     >
-      <Sticker aria-hidden className={cn("size-1/2", stickerClassName)} />
+      <Sticker aria-hidden className="size-1/2" />
       {/* The shine of the polish. */}
       <span
         aria-hidden
