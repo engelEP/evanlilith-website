@@ -32,7 +32,8 @@ Thumbs.db
 .vscode/
 .claude/settings.local.json
 
-# Design skill output
+# Design skills: third-party tools of each computer, and their output
+.claude/skills/
 .taste-skill/
 .impeccable/*
 !.impeccable/config.json

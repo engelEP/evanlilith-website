@@ -130,7 +130,7 @@ src/
 
 ## Design skills
 
-Installed per project in `.claude/skills/`. Read [DESIGN.md](DESIGN.md) first: it wins over any skill default.
+Installed on each computer in `.claude/skills/`, which Git ignores: they are third-party tools, not part of the site. To get them back, run `git restore --source=f907971 --worktree .claude/skills`. Read [DESIGN.md](DESIGN.md) first: it wins over any skill default.
 
 | Skill | Use it for |
 |---|---|
