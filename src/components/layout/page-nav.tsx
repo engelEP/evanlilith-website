@@ -21,6 +21,29 @@ const PILL =
 /* Lengths of the nails of a hand, from the little finger to the thumb. */
 const FINGERS = ["h-20", "h-24", "h-27", "h-24", "h-19"] as const;
 
+/** A page with its submenu. */
+const ITEM_SELECTOR = "[data-page-item]";
+
+/**
+ * Whether the pointer still rests on a page name that was followed. Outside the
+ * component, as the page that opens has a navigation of its own.
+ */
+let isFollowed = false;
+
+/** Keeps the submenu from covering the new page until the pointer moves away. */
+function holdSubmenus() {
+  isFollowed = true;
+
+  const release = ({ target }: PointerEvent) => {
+    if (!(target instanceof Element && target.closest(ITEM_SELECTOR))) {
+      isFollowed = false;
+      document.removeEventListener("pointerover", release);
+    }
+  };
+
+  document.addEventListener("pointerover", release);
+}
+
 interface PageNavProps {
   label: string;
   /** Link to every product, below the collections. */
@@ -59,6 +82,10 @@ function PageItem({ page, allLabel }: { page: NavPage; allLabel: string }) {
     <PageLink
       href={href}
       aria-current={isCurrent ? "page" : undefined}
+      onClick={() => {
+        close();
+        holdSubmenus();
+      }}
       className={cn(
         "inline-flex min-h-11 items-center gap-2 rounded-full pl-5 font-heading text-lg font-medium",
         hasSubmenu ? "pr-0.5" : "pr-5",
@@ -88,11 +115,12 @@ function PageItem({ page, allLabel }: { page: NavPage; allLabel: string }) {
 
   return (
     <li
+      data-page-item
       data-current={isCurrent || undefined}
       className={PILL}
       // A finger also "enters", right before its press opens or closes it.
       onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") {
+        if (event.pointerType === "mouse" && !isFollowed) {
           show();
         }
       }}
