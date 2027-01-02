@@ -13,7 +13,10 @@ export const es = {
   nav: {
     label: "Principal",
     pages: { home: "Inicio", catalog: "Productos" },
-    submenu: "Secciones de inicio",
+    submenus: {
+      home: "Secciones de inicio",
+      catalog: "Colecciones de productos",
+    },
     sections: {
       products: "Destacados",
       collections: "Colecciones",
@@ -22,6 +25,7 @@ export const es = {
       contact: "Contacto",
     },
     action: "Consultar",
+    allProducts: "Todos los diseños",
     openMenu: "Abrir menú",
     closeMenu: "Cerrar menú",
     menuTitle: "Menú",
@@ -109,8 +113,6 @@ export const es = {
     previous: "Anterior",
     next: "Siguiente",
     productsLabel: "Diseños destacados",
-    collectionsLabel: "Colecciones",
-    galleryLabel: "Fotos de la galería",
   },
   notFound: {
     title: "No encontramos esta página",

@@ -40,7 +40,7 @@ export function ContactSection({ dictionary, channels }: ContactSectionProps) {
            */}
           <h2
             id={headingId}
-            className="absolute inset-x-0 top-[48%] -translate-y-1/2 text-[13cqw] leading-none"
+            className="absolute inset-x-0 top-[48%] -translate-y-1/2 text-[11.5cqw] leading-none"
           >
             {dictionary.title}
           </h2>

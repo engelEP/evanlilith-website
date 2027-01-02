@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
+import { CollectionFromAddress } from "@/components/catalog/collection-from-address";
 import {
   isLargeTile,
   MOSAIC_GRID,
@@ -16,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
+import { collectionHref } from "@/lib/collection-href";
 import { formatTemplate } from "@/lib/format-template";
 import { cn } from "@/lib/utils";
 import type { Category, CatalogItemPage } from "@/types";
@@ -88,10 +90,32 @@ export function ProductCatalog({
     return () => observer.disconnect();
   }, [canLoad, items.length]);
 
+  const showCollection = (id: string) => {
+    setCollection(id);
+    // The address says what is shown, without asking the server for the page.
+    window.history.replaceState(null, "", collectionHref(locale, id));
+  };
+
+  const openCollection = (address: string) => {
+    const isKnown = collections.some(({ id }) => id === address);
+    const id = isKnown ? address : "";
+
+    // The last search would hide part of what was just opened.
+    if (id !== collection) {
+      setTyped("");
+      setSearch("");
+      setCollection(id);
+    }
+  };
+
   const filters = [{ id: "", name: labels.allCollections }, ...collections];
 
   return (
     <>
+      {/* On its own, so that the rest of the page stays in the document. */}
+      <Suspense fallback={null}>
+        <CollectionFromAddress onOpen={openCollection} />
+      </Suspense>
       <div className="mb-8 flex flex-col gap-4 lg:mb-10 lg:flex-row lg:items-end lg:justify-between">
         <div
           role="group"
@@ -103,8 +127,8 @@ export function ProductCatalog({
               key={id}
               type="button"
               aria-pressed={id === collection}
-              onClick={() => setCollection(id)}
-              className="min-h-11 pressable cursor-pointer rounded-full border-2 px-4 font-semibold hover:border-foreground aria-pressed:border-foreground aria-pressed:bg-brand"
+              onClick={() => showCollection(id)}
+              className="relative min-h-11 pressable cursor-pointer rounded-full border-2 px-4 font-semibold hover:border-trim hover:bg-trim aria-pressed:trim aria-pressed:not-hover:bg-brand"
             >
               {name}
             </button>

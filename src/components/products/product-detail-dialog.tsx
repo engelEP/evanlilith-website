@@ -4,6 +4,8 @@ import { useRef, useState, type ReactNode } from "react";
 
 import { useCloseOnLink } from "@/components/common/use-close-on-link";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { STRETCHED } from "@/lib/class-names";
+import { cn } from "@/lib/utils";
 
 interface ProductDetailDialogProps {
   triggerLabel: string;
@@ -35,7 +37,7 @@ export function ProductDetailDialog({
       <DialogTrigger
         ref={triggerRef}
         aria-label={triggerLabel}
-        className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:shadow-none! focus-visible:outline-none focus-visible:after:shadow-[0_0_0_7px_var(--background)] focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring focus-visible:after:outline-solid"
+        className={cn("cursor-pointer text-left", STRETCHED)}
       >
         {trigger}
       </DialogTrigger>

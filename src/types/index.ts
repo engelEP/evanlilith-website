@@ -1,4 +1,9 @@
-import type { ContactChannelId, PanelTheme } from "@/constants";
+import type {
+  ContactChannelId,
+  PanelTheme,
+  SECTION_IDS,
+  SectionId,
+} from "@/constants";
 
 export type { PanelTheme };
 
@@ -76,10 +81,25 @@ export interface NavLink {
   label: string;
 }
 
-/** A page of the site, with the sections to list below it. */
+/** A section of the home page that the menus list. */
+export interface NavSection extends NavLink {
+  id: Exclude<SectionId, typeof SECTION_IDS.hero>;
+}
+
+/** A collection in the menus, with its first photo. */
+export interface NavCollection extends NavLink {
+  id: string;
+  theme: PanelTheme;
+  image?: ImageAsset;
+}
+
+/** A page of the site, with what its submenu lists. */
 export interface NavPage extends NavLink {
   isCurrent: boolean;
-  sections: readonly NavLink[];
+  /** Names the button that opens the submenu. */
+  submenuLabel: string;
+  sections: readonly NavSection[];
+  collections: readonly NavCollection[];
 }
 
 export interface ContactChannel {

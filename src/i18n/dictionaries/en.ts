@@ -15,7 +15,10 @@ export const en: Dictionary = {
   nav: {
     label: "Main",
     pages: { home: "Home", catalog: "Products" },
-    submenu: "Sections of the home page",
+    submenus: {
+      home: "Sections of the home page",
+      catalog: "Collections of products",
+    },
     sections: {
       products: "Featured",
       collections: "Collections",
@@ -24,6 +27,7 @@ export const en: Dictionary = {
       contact: "Contact",
     },
     action: "Ask us",
+    allProducts: "All the designs",
     openMenu: "Open menu",
     closeMenu: "Close menu",
     menuTitle: "Menu",
@@ -111,8 +115,6 @@ export const en: Dictionary = {
     previous: "Previous",
     next: "Next",
     productsLabel: "Featured designs",
-    collectionsLabel: "Collections",
-    galleryLabel: "Gallery photos",
   },
   notFound: {
     title: "We couldn’t find that page",

@@ -71,7 +71,7 @@ function SheetContent({
         {children}
         <SheetPrimitive.Close
           data-slot="sheet-close"
-          className="absolute top-3 right-3 inline-flex size-11 pressable cursor-pointer items-center justify-center rounded-full text-foreground hover:bg-muted"
+          className="trim absolute top-3 right-3 inline-flex size-11 pressable cursor-pointer items-center justify-center rounded-full bg-background text-foreground hover:bg-trim"
         >
           <XIcon aria-hidden className="size-5" />
           <span className="sr-only">{closeLabel}</span>

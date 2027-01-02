@@ -9,7 +9,7 @@ import { GallerySection } from "@/components/sections/gallery-section";
 import { HeroSection } from "@/components/sections/hero-section";
 import { ProductsSection } from "@/components/sections/products-section";
 import {
-  CAROUSEL_MAX,
+  HOME_SECTION_MAX,
   MAIN_CONTENT_ID,
   PAGE_END_ID,
   SECTION_IDS,
@@ -60,21 +60,27 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   return (
     <>
-      <Navbar locale={locale} page={PAGES.home} dictionary={dictionary} />
+      <Navbar
+        locale={locale}
+        page={PAGES.home}
+        dictionary={dictionary}
+        categories={categories}
+      />
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="outline-none">
         <HeroSection dictionary={dictionary} image={getHeroImage(locale)} />
         <ProductsSection
           dictionary={dictionary}
           locale={locale}
-          items={productItems.slice(0, CAROUSEL_MAX)}
+          items={productItems.slice(0, HOME_SECTION_MAX)}
         />
         <CollectionsSection
           dictionary={dictionary}
-          categories={categories.slice(0, CAROUSEL_MAX)}
+          locale={locale}
+          categories={categories.slice(0, HOME_SECTION_MAX)}
         />
         <GallerySection
           dictionary={dictionary}
-          items={gallery.slice(0, CAROUSEL_MAX)}
+          items={gallery.slice(0, HOME_SECTION_MAX)}
         />
         <AboutSection
           dictionary={dictionary.about}
@@ -86,6 +92,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         locale={locale}
         page={PAGES.home}
         dictionary={dictionary}
+        categories={categories}
         channels={channels}
       />
       {/* Watched by the navigation to know the page is scrolled to its end. */}

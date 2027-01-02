@@ -72,7 +72,7 @@ function DialogContent({
         {children}
         <DialogPrimitive.Close
           data-slot="dialog-close"
-          className="absolute top-2 right-2 inline-flex size-11 pressable cursor-pointer items-center justify-center rounded-full bg-background text-foreground hover:bg-muted"
+          className="absolute top-2 right-2 inline-flex size-11 pressable cursor-pointer items-center justify-center rounded-full bg-background text-foreground hover:bg-trim"
         >
           <XIcon aria-hidden className="size-5" />
           <span className="sr-only">{closeLabel}</span>

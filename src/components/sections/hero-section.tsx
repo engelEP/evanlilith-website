@@ -47,7 +47,8 @@ export function HeroSection({ dictionary, image }: HeroSectionProps) {
     <section
       id={SECTION_IDS.hero}
       aria-labelledby={headingId}
-      className="overflow-hidden bg-brand text-brand-foreground"
+      // Its ground goes up behind the floating bar.
+      className="-mt-(--navbar-height) overflow-hidden bg-brand pt-(--navbar-height) text-brand-foreground"
     >
       <div
         className={cn(

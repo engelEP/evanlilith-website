@@ -1,16 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { CatalogBackLink } from "@/components/catalog/catalog-back-link";
 import { Button } from "@/components/ui/button";
-import {
-  defaultLocale,
-  isLocale,
-  type Locale,
-  localePath,
-  PAGES,
-} from "@/i18n/config";
+import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 
 type Texts = Pick<Dictionary["catalog"], "gone" | "goneText" | "back">;
@@ -26,7 +20,7 @@ export function ProductGone({ texts }: { texts: Record<Locale, Texts> }) {
       <h1 className="text-3xl">{gone}</h1>
       <p className="text-lg text-muted-foreground">{goneText}</p>
       <Button asChild className="mt-2">
-        <Link href={localePath(locale, PAGES.catalog)}>{back}</Link>
+        <CatalogBackLink locale={locale}>{back}</CatalogBackLink>
       </Button>
     </div>
   );

@@ -45,11 +45,6 @@ interface ContentCarouselProps {
   itemClassName?: string;
   /** One element per slide, each with a stable key. */
   children: ReactNode;
-  /**
-   * Extends the strip to the right edge of the screen. Needs an ancestor with
-   * `@container` that spans the screen.
-   */
-  bleed?: boolean;
   /** Advances on its own until somebody uses it. */
   autoplay?: boolean;
 }
@@ -78,7 +73,6 @@ export function ContentCarousel({
   labels,
   itemClassName,
   children,
-  bleed = false,
   autoplay = false,
 }: ContentCarouselProps) {
   const [api, setApi] = useState<CarouselApi>();
@@ -117,16 +111,9 @@ export function ContentCarousel({
       {/*
        * The padding leaves room for focus rings inside the clipped viewport.
        * It must not exceed the slide gap (16px), or looping slides would be
-       * seen jumping from one side to the other. To bleed, the viewport itself
-       * grows to the screen edge (not its padding), so Embla measures the
-       * whole visible width and slides only jump out of sight.
+       * seen jumping from one side to the other.
        */}
-      <CarouselContent
-        viewportClassName={cn(
-          "-my-1.5 -ml-4 py-1.5 pl-4 lg:-ml-1.5 lg:pl-1.5",
-          bleed ? "mr-[calc(50%-50cqw)]" : "-mr-4 pr-4 lg:-mr-1.5 lg:pr-1.5",
-        )}
-      >
+      <CarouselContent viewportClassName="-mx-4 -my-1.5 px-4 py-1.5 lg:-mx-1.5 lg:px-1.5">
         {slides.map((slide, index) => (
           <CarouselItem
             key={isValidElement(slide) ? slide.key : index}

@@ -14,13 +14,19 @@ export const SECTION_IDS = {
 
 export type SectionId = (typeof SECTION_IDS)[keyof typeof SECTION_IDS];
 
-/** Slides of a carousel. The rest is in the page of all the products. */
-export const CAROUSEL_MAX = 10;
+/** Items in each section of the home page. */
+export const HOME_SECTION_MAX = 10;
+
+/** Collections in the menus. The page of the products lists them all. */
+export const NAV_COLLECTIONS_MAX = 6;
 
 /** A multiple of the ten tiles after which the mosaic repeats. */
 export const CATALOG_PAGE_SIZE = 20;
 
 export const CATALOG_API_PATH = "/api/products";
+
+/** Names the collection to show in the address of the catalog. */
+export const COLLECTION_PARAM = "collection";
 
 /** One cache tag per type of content, to refresh only what changed. */
 export const CONTENT_TAGS = {

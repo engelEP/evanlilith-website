@@ -1,11 +1,11 @@
-import { Figtree, Fredoka } from "next/font/google";
+import { DynaPuff, Figtree } from "next/font/google";
 
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
 
-const fredoka = Fredoka({
+const dynaPuff = DynaPuff({
   subsets: ["latin"],
   weight: "500",
-  variable: "--font-fredoka",
+  variable: "--font-dynapuff",
 });
 
-export const fontVariables = `${figtree.variable} ${fredoka.variable}`;
+export const fontVariables = `${figtree.variable} ${dynaPuff.variable}`;
