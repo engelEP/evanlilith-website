@@ -26,7 +26,10 @@ export function ProductCard({ listing, locale, labels }: ProductCardProps) {
       <h3 className="mt-4 text-xl transition-colors group-hover:text-link">
         <ProductDialog listing={listing} locale={locale} labels={labels} />
       </h3>
-      <p className="mt-1 text-muted-foreground">{product.description}</p>
+      {/* On phones the photo speaks, and the text is in the detail. */}
+      <p className="mt-1 text-muted-foreground max-sm:hidden">
+        {product.description}
+      </p>
       {product.price ? (
         <p className="mt-2 font-semibold">
           {formatPrice(product.price, locale)}

@@ -41,7 +41,7 @@ Order: navbar, hero, featured products, collections, gallery, about, contact, fo
 |---|---|
 | Navbar | Sticky, logo, section links, locale switcher, "Consultar" action, accessible mobile menu |
 | Hero | Lavender ground, `h1`, short text, two actions, signature photo |
-| Featured products | Carousel of product cards and a link to all of them: photo, name, description, price only when defined, inquiry link. The whole card opens the product detail |
+| Featured products | Carousel of product cards and a link to all of them: photo, name, description, price only when defined, inquiry link. The whole card opens the product detail. On phones the description is only in the detail |
 | Collections | Bento of color panels, all in view: name, description and up to three photos of that style. On phones the small panels show only the name. Each one opens the page of all the products with that collection |
 | Gallery | Wall of up to 10 photos in several sizes, edge to edge, that open in an accessible lightbox with previous and next controls |
 | About | Process photo and brand message limited to what the photos show |
