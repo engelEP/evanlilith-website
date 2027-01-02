@@ -1,6 +1,5 @@
-import { Reveal } from "@/components/common/reveal";
 import { Section } from "@/components/common/section";
-import { GalleryCarousel } from "@/components/sections/gallery-carousel";
+import { GalleryWall } from "@/components/sections/gallery-wall";
 import { SECTION_IDS } from "@/constants";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import type { GalleryItem } from "@/types";
@@ -11,24 +10,17 @@ interface GallerySectionProps {
 }
 
 export function GallerySection({ dictionary, items }: GallerySectionProps) {
-  const { gallery, carousel } = dictionary;
+  const { gallery } = dictionary;
 
   return (
     <Section
       id={SECTION_IDS.gallery}
       title={gallery.title}
       description={gallery.description}
-      // Clips the strip while it glides in from the right.
-      className="overflow-x-clip bg-secondary"
+      // The scroll bar would make an edge to edge wall wider than the page.
+      className="overflow-x-clip bg-secondary pb-2 lg:pb-3"
     >
-      <Reveal kind="strip">
-        <GalleryCarousel
-          items={items}
-          labels={gallery}
-          carouselLabel={carousel.galleryLabel}
-          carouselLabels={carousel}
-        />
-      </Reveal>
+      <GalleryWall items={items} labels={gallery} />
     </Section>
   );
 }

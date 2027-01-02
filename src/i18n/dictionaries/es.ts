@@ -109,8 +109,6 @@ export const es = {
     previous: "Anterior",
     next: "Siguiente",
     productsLabel: "Diseños destacados",
-    collectionsLabel: "Colecciones",
-    galleryLabel: "Fotos de la galería",
   },
   notFound: {
     title: "No encontramos esta página",

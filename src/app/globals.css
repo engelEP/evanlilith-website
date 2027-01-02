@@ -360,11 +360,6 @@
     animation: reveal-fan 650ms var(--ease-out) both var(--reveal-play);
   }
 
-  /* Gallery: the strip glides in from the right edge. */
-  [data-reveal="strip"][data-reveal-state] [data-slot="carousel-content"] {
-    animation: reveal-glide 700ms var(--ease-out) both var(--reveal-play);
-  }
-
   /* About: the photo is uncovered from its outer edge, then the sentence. */
   [data-reveal="photo"][data-reveal-state] img {
     animation: reveal-uncover 700ms var(--ease-out) both var(--reveal-play);
@@ -409,7 +404,6 @@
 /* Without movement the same content only fades in. */
 @media screen and (prefers-reduced-motion: reduce) {
   [data-reveal="products"][data-reveal-state] article,
-  [data-reveal="strip"][data-reveal-state] [data-slot="carousel-content"],
   [data-reveal="photo"][data-reveal-state] img,
   [data-reveal="sentence"][data-reveal-state] > * {
     animation: reveal-fade 200ms var(--ease-out) both var(--reveal-play);
@@ -488,13 +482,6 @@
   from {
     translate: var(--stack-x, 0%) 0%;
     rotate: 0deg;
-  }
-}
-
-@keyframes reveal-glide {
-  from {
-    opacity: 0;
-    translate: 30% 0;
   }
 }
 

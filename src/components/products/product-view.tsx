@@ -1,13 +1,13 @@
 import { ArrowLeftIcon } from "lucide-react";
-import Link from "next/link";
 
+import { CatalogBackLink } from "@/components/catalog/catalog-back-link";
 import { ContainedImage } from "@/components/common/contained-image";
 import {
   inquiryLinkProps,
   type ProductLabels,
 } from "@/components/products/product-dialog";
 import { Button } from "@/components/ui/button";
-import { type Locale, localePath, PAGES } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
 import type { ProductListing } from "@/types";
@@ -38,13 +38,13 @@ export function ProductView({
 
   return (
     <>
-      <Link
-        href={localePath(locale, PAGES.catalog)}
+      <CatalogBackLink
+        locale={locale}
         className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-md font-semibold text-link hover:underline"
       >
         <ArrowLeftIcon aria-hidden className="size-5" />
         {backLabel}
-      </Link>
+      </CatalogBackLink>
       <article className={PRODUCT_LAYOUT}>
         <div
           className={cn(

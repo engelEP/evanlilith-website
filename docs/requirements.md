@@ -42,8 +42,8 @@ Order: navbar, hero, featured products, collections, gallery, about, contact, fo
 | Navbar | Sticky, logo, section links, locale switcher, "Consultar" action, accessible mobile menu |
 | Hero | Lavender ground, `h1`, short text, two actions, signature photo |
 | Featured products | Carousel of product cards and a link to all of them: photo, name, description, price only when defined, inquiry link. The whole card opens the product detail |
-| Collections | Carousel of wide color panels: large name, description and up to three photos of that style |
-| Gallery | Carousel of photos at a shared height and natural width that open in an accessible lightbox with previous and next controls |
+| Collections | Bento of color panels, all in view: name, description and up to three photos of that style. On phones the small panels show only the name. Each one opens the page of all the products with that collection |
+| Gallery | Wall of up to 10 photos in several sizes, edge to edge, that open in an accessible lightbox with previous and next controls |
 | About | Process photo and brand message limited to what the photos show |
 | Contact | Only configured channels; a neutral message when there are none; decorative drawn nails |
 | Footer | Logo, navigation, configured channels, copyright |
@@ -85,7 +85,7 @@ From the database, only published products are shown. The home page has the feat
 - The page is static and comes with its first 20 products, so it opens at once. The next ones come from `GET /api/products` as the visitor scrolls, 20 at a time.
 - A tile shows the photo and the name only, and opens the page of the product.
 - Coming back from a product finds the same products in the same place.
-- Search by name (it waits 300 ms after the last key) and a filter by collection, both done by the server.
+- Search by name (it waits 300 ms after the last key) and a filter by collection, both done by the server. `?collection=<slug>` in the address picks the collection, and the filter keeps it up to date. Without one, or with an unknown one, every product is shown. The link back from a product keeps the collection.
 - While something loads, tiles with the same shape hold its place. If it fails, a message and a button to try again.
 - `GET /api/products` is public and read only: it takes `locale`, `search`, `collection` and `cursor`, and shares each answer for a minute.
 
@@ -101,14 +101,14 @@ Two pages at the same level: Home, with its sections in a submenu, and Products.
 
 `ContentCarousel` in `components/common/` wraps the shadcn/ui carousel (Embla):
 
-- Product and collection slides are server-rendered and passed in. The gallery is its own client component, because its slides open the lightbox.
+- Used only by the featured products. Their slides are server-rendered and passed in.
 - Touch drag, previous and next buttons, arrow keys.
 - Visible slides adapt to the viewport and hint at the next slide on mobile.
-- Infinite: after the last slide comes the first one, in both directions, by drag, buttons and keys. Slide sizes leave at least one slide out of view so that every carousel can loop.
+- Infinite: after the last slide comes the first one, in both directions, by drag, buttons and keys. Slide sizes leave at least one slide out of view so that it can loop.
 - If there are too few slides to loop, controls are disabled at the ends and hidden when all slides fit.
 - Movement is slow and eased. Slides scale and fade gently as they enter or leave the viewport, driven by scroll position.
 - Autoplay, only for the featured products: advances one position every 5 seconds while at least half of it is on screen. It waits while the visitor points at it, moves through it by keyboard or has a dialog open. There is no pause button, by decision of the owner, so the first press or key inside it stops it for good (WCAG 2.2.2 asks for a way to stop it). With reduced motion it never starts.
-- At most 10 slides (`CAROUSEL_MAX`), in every carousel.
+- At most 10 slides (`HOME_SECTION_MAX`), like every section of the home page.
 - Labels come from the dictionary.
 - Under `prefers-reduced-motion`, transitions are instant and slides do not scale or fade.
 

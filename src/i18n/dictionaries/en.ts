@@ -111,8 +111,6 @@ export const en: Dictionary = {
     previous: "Previous",
     next: "Next",
     productsLabel: "Featured designs",
-    collectionsLabel: "Collections",
-    galleryLabel: "Gallery photos",
   },
   notFound: {
     title: "We couldn’t find that page",

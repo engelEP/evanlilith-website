@@ -4,47 +4,65 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { ContainedImage } from "@/components/common/contained-image";
-import {
-  type CarouselLabels,
-  ContentCarousel,
-} from "@/components/common/content-carousel";
 import { Photo } from "@/components/common/photo";
+import { useWallMotion } from "@/components/sections/use-wall-motion";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { formatTemplate } from "@/lib/format-template";
 import { arrowDirection, type Direction, hasModifierKey } from "@/lib/keyboard";
+import { type WallTile, wallSizes, wallTiles } from "@/lib/photo-wall";
 import { cn } from "@/lib/utils";
 import type { GalleryItem } from "@/types";
 
-/** Tallest the strip gets, in CSS pixels. */
-const STRIP_MAX_HEIGHT = 460;
-/** Shared height of the strip, from which every slide takes its width. */
-const STRIP_HEIGHT = `clamp(18.75rem, 13rem + 17vw, ${STRIP_MAX_HEIGHT / 16}rem)`;
+const PHONE_SPANS: Record<WallTile["phone"], string> = {
+  big: "col-span-2 row-span-2",
+  small: "",
+};
+
+/* They set both spans, because they also undo those of phones. */
+const DESKTOP_SPANS: Record<WallTile["desktop"], string> = {
+  big: "md:col-span-2 md:row-span-2",
+  tall: "md:col-span-1 md:row-span-2",
+  small: "md:col-span-1 md:row-span-1",
+  half: "md:col-span-3 md:row-span-2",
+};
 
 /** Widest the photo can be inside the lightbox, in CSS pixels. */
 const LIGHTBOX_WIDTH = 720;
 
-interface GalleryCarouselProps {
+interface GalleryWallProps {
   items: GalleryItem[];
   labels: Dictionary["gallery"];
-  carouselLabel: string;
-  carouselLabels: CarouselLabels;
 }
 
-export function GalleryCarousel({
-  items,
-  labels,
-  carouselLabel,
-  carouselLabels,
-}: GalleryCarouselProps) {
+/** Seen only while a photo turns around, like a card. */
+function CardBack() {
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-0 flex rotate-y-180 items-center justify-center rounded-card bg-brand backface-hidden"
+    >
+      <svg viewBox="0 0 24 24" className="w-1/4 max-w-20 fill-foreground">
+        <path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12Z" />
+      </svg>
+    </span>
+  );
+}
+
+/** Photos of different sizes. Each one opens large, with the others beside. */
+export function GalleryWall({ items, labels }: GalleryWallProps) {
   const [open, setOpen] = useState(false);
   // Kept after closing, so the photo stays in place during the exit animation.
   const [shownIndex, setShownIndex] = useState(0);
   // -1 or 1 slides the next photo in from that side; 0 swaps it at once.
   const [direction, setDirection] = useState(0);
   const openerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const shown = items[shownIndex];
+  const tiles = wallTiles(items.length);
+
+  useWallMotion(listRef);
 
   const step = (offset: Direction, animate: boolean) => {
     setDirection(animate ? offset : 0);
@@ -62,17 +80,22 @@ export function GalleryCarousel({
 
   return (
     <>
-      <ContentCarousel
-        label={carouselLabel}
-        labels={carouselLabels}
-        itemClassName="basis-auto"
-        bleed
+      {/* Edge to edge, with the same space around the photos as between them. */}
+      <ul
+        ref={listRef}
+        className="mx-[calc(50%-50cqw)] grid auto-rows-[60cqw] grid-cols-2 gap-2 px-2 md:auto-rows-[min(19cqw,22rem)] md:grid-cols-6 lg:gap-3 lg:px-3"
       >
-        {items.map((item, index) => {
-          const ratio = item.image.width / item.image.height;
+        {items.slice(0, tiles.length).map((item, index) => {
+          const tile = tiles[index];
 
-          return (
-            <div key={item.id}>
+          return tile ? (
+            <li
+              key={item.id}
+              className={cn(
+                PHONE_SPANS[tile.phone],
+                DESKTOP_SPANS[tile.desktop],
+              )}
+            >
               <button
                 type="button"
                 aria-label={formatTemplate(labels.openImage, {
@@ -85,26 +108,25 @@ export function GalleryCarousel({
                   setShownIndex(index);
                   setOpen(true);
                 }}
-                className="group relative block pressable cursor-zoom-in overflow-hidden rounded-card bg-muted"
-                style={{
-                  height: STRIP_HEIGHT,
-                  width: `calc(${STRIP_HEIGHT} * ${ratio})`,
-                }}
+                className="group relative block size-full pressable cursor-zoom-in rounded-card transform-3d"
               >
-                <Photo
-                  src={item.image.src}
-                  alt=""
-                  fill
-                  sizes={`${Math.ceil(STRIP_MAX_HEIGHT * ratio)}px`}
-                  className="object-cover transition-[scale] duration-250 motion-safe:group-hover:scale-103"
-                />
+                <span className="absolute inset-0 overflow-hidden rounded-card bg-muted backface-hidden">
+                  <Photo
+                    src={item.image.src}
+                    alt=""
+                    fill
+                    sizes={wallSizes(tile, item.image)}
+                    className="object-cover transition-[scale] duration-250 motion-safe:group-hover:scale-103"
+                  />
+                </span>
+                <CardBack />
               </button>
-            </div>
-          );
+            </li>
+          ) : null;
         })}
-      </ContentCarousel>
+      </ul>
 
-      {/* Outside the carousel, so lightbox key presses never reach it. */}
+      {/* Outside the list, so lightbox key presses never reach it. */}
       <Dialog open={open} onOpenChange={setOpen}>
         {shown ? (
           <DialogContent
