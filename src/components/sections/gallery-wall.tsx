@@ -5,6 +5,7 @@ import type { KeyboardEvent } from "react";
 
 import { ContainedImage } from "@/components/common/contained-image";
 import { Photo } from "@/components/common/photo";
+import { Sparkle } from "@/components/common/sparkle";
 import { useWallMotion } from "@/components/sections/use-wall-motion";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -43,9 +44,7 @@ function CardBack() {
       aria-hidden
       className="absolute inset-0 flex rotate-y-180 items-center justify-center rounded-card bg-brand backface-hidden"
     >
-      <svg viewBox="0 0 24 24" className="w-1/4 max-w-20 fill-foreground">
-        <path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12Z" />
-      </svg>
+      <Sparkle className="w-1/4 max-w-20" />
     </span>
   );
 }

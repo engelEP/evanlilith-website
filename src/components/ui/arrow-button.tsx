@@ -30,7 +30,7 @@ export function ArrowButton({
       size="icon"
       // `aria-disabled` rather than `disabled`, so reaching an end keeps focus.
       className={cn(
-        "group/control aria-disabled:cursor-default aria-disabled:opacity-40",
+        "group/control aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-background",
         className,
       )}
       {...props}

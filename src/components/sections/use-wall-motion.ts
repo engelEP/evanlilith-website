@@ -1,10 +1,11 @@
 import { type RefObject, useEffect } from "react";
 
 import { REDUCED_MOTION_QUERY } from "@/constants";
+import { isOutOfSight } from "@/lib/out-of-sight";
 
-/* Curves of DESIGN.md: these animations cannot read the CSS variables. */
-const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
+/* Curves of `globals.css`. */
+const EASE_OUT = "--ease-out";
+const EASE_IN_OUT = "--ease-in-out";
 
 /** Gives depth to the turns. */
 const DEPTH = "perspective(1200px)";
@@ -12,7 +13,8 @@ const DEPTH = "perspective(1200px)";
 interface Move {
   keyframes: Keyframe[];
   duration: number;
-  easing: string;
+  /** A curve of the site, or one of CSS. */
+  easing: typeof EASE_OUT | typeof EASE_IN_OUT | "linear" | "ease-in-out";
   /** Moves the photo inside its tile, instead of the tile. */
   isInside?: boolean;
 }
@@ -128,9 +130,6 @@ const STAGGER_MS = 90;
 /** Shortest and longest rest between two gestures. */
 const REST_MS = { min: 2200, max: 4500 };
 
-/** An open dialog hides the page behind it from assistive technology. */
-const BEHIND_DIALOG_SELECTOR = '[aria-hidden="true"]';
-
 const isReduced = () => window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
 function pickRandom<T>(list: readonly T[]): T | undefined {
@@ -144,11 +143,12 @@ function isFullyInView(element: Element): boolean {
   return top >= -margin && bottom <= window.innerHeight + margin;
 }
 
-/** Whether the photo arrived from the network and is not being used. */
+/** Whether the photo can be seen, has arrived and is not being used. */
 function isFree(card: HTMLElement): boolean {
   const photo = card.querySelector("img");
 
   return (
+    !isOutOfSight(card) &&
     !!photo?.complete &&
     photo.naturalWidth > 0 &&
     isFullyInView(card) &&
@@ -163,7 +163,10 @@ function play(
   options?: KeyframeAnimationOptions,
 ) {
   const target = move.isInside ? card.querySelector("img") : card;
-  const { keyframes, duration, easing } = move;
+  const { keyframes, duration } = move;
+  // Animations made here take no CSS variables, so their value is read.
+  const easing =
+    getComputedStyle(card).getPropertyValue(move.easing).trim() || move.easing;
 
   return target?.animate(keyframes, { duration, easing, ...options });
 }
@@ -253,11 +256,9 @@ export function useWallMotion(list: RefObject<HTMLElement | null>) {
     };
 
     function gesture() {
-      const isHidden =
-        document.hidden || !!list.current?.closest(BEHIND_DIALOG_SELECTOR);
-      const card = isHidden
-        ? undefined
-        : pickRandom(cards.filter((item) => item !== last && isFree(item)));
+      const card = pickRandom(
+        cards.filter((item) => item !== last && isFree(item)),
+      );
       const move = pickRandom(GESTURES);
 
       if (card && move) {

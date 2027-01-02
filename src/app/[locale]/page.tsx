@@ -60,7 +60,12 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   return (
     <>
-      <Navbar locale={locale} page={PAGES.home} dictionary={dictionary} />
+      <Navbar
+        locale={locale}
+        page={PAGES.home}
+        dictionary={dictionary}
+        categories={categories}
+      />
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="outline-none">
         <HeroSection dictionary={dictionary} image={getHeroImage(locale)} />
         <ProductsSection
@@ -87,6 +92,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         locale={locale}
         page={PAGES.home}
         dictionary={dictionary}
+        categories={categories}
         channels={channels}
       />
       {/* Watched by the navigation to know the page is scrolled to its end. */}

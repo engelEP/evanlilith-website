@@ -128,7 +128,7 @@ export function ProductCatalog({
               type="button"
               aria-pressed={id === collection}
               onClick={() => showCollection(id)}
-              className="min-h-11 pressable cursor-pointer rounded-full border-2 px-4 font-semibold hover:border-foreground aria-pressed:border-foreground aria-pressed:bg-brand"
+              className="relative min-h-11 pressable cursor-pointer rounded-full border-2 px-4 font-semibold hover:border-trim hover:bg-trim aria-pressed:trim aria-pressed:not-hover:bg-brand"
             >
               {name}
             </button>

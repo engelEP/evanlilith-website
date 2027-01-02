@@ -17,6 +17,9 @@ export type SectionId = (typeof SECTION_IDS)[keyof typeof SECTION_IDS];
 /** Items in each section of the home page. */
 export const HOME_SECTION_MAX = 10;
 
+/** Collections in the menus. The page of the products lists them all. */
+export const NAV_COLLECTIONS_MAX = 6;
+
 /** A multiple of the ten tiles after which the mosaic repeats. */
 export const CATALOG_PAGE_SIZE = 20;
 

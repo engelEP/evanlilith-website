@@ -30,7 +30,7 @@ The page of all the products is photo world: a white ground, a plain large title
 
 - The bento fills its rows with any number of collections (`lib/bento.ts`), and its large panel changes sides in each block. Every panel opens the designs of its collection.
 - The wall fills its rows with any number of photos up to 10 (`lib/photo-wall.ts`). Photos are cropped to their tile and shown whole when opened. They should be at least 1200 px wide: small ones blur in the large tiles.
-- Collection panels take their ground from the palette: lavender, petal, mist, white with an ink outline. Fanned photos use the nail outline from the hero at a small scale.
+- Collection panels take their ground from the palette: lavender, petal, mist, white with the pink border. Fanned photos use the nail outline from the hero at a small scale.
 - Drawn nails: flat fills, ink outlines, only designs that exist in the photos. They appear only in the contact section and never replace a product photo.
 - Small photos stay small. A 264 px crop is shown at about 300 CSS px in the desktop product row. It grows on phones, on the gallery wall and in dialogs, never beyond twice its size in dialogs.
 - Scale changes once in the middle of the page: the gallery wall is the largest photography.
@@ -69,24 +69,42 @@ Each section enters once, in its own way, 400 to 700 ms with `--ease-out`. The s
 | Contact | The orbit draws itself around the headline; the drawn nails come up and the flower opens, the butterfly flaps twice and the tulip grows |
 
 - Headings stay still. Content is complete without JavaScript, never waits to be usable, and anything already on screen or passed by a jump link shows finished.
-- The navbar marks the section in view and gains separation from the page once it scrolls.
+- The menus mark the section in view.
 
-### Mobile menu
+### Borders and buttons
 
-The drawer slides in with `--ease-drawer` while the links follow in a short cascade, under 300 ms in total and overlapping the slide. It closes faster, as one piece. Links react to press and the current section is marked.
+Black lines and fills fight the pastels, so the interface has none. Ink stays for text, icons and the drawn identity: logo, orbit, sparkles and nail outlines.
+
+- **Border:** a 2 px soft pink line (`--trim`), never thicker, the `trim` utility. Two white glints run around it once when it appears, and keep running while it is pointed at or focused with the keyboard. At rest it is all pink, so it never breaks on white. `components/common/sticker.tsx` puts it on any element; buttons already wear it. Do not write another border for a control.
+- **Main action:** petal sticker (`bg-primary`, the same pale pink as `bg-accent`). One per group.
+- **Other actions:** white.
+
+- **Hover:** every control fills with `bg-trim`, the pink of its border, whatever its ground. It stands out from white, petal and lavender, and ink on it reads at 9:1. Text links keep their underline.
+
+### Menus
+
+The bar floats over the page like a sticker: white, with the pink border, fully round. It gains a soft shadow once the page scrolls. The page being visited keeps a lavender pill and a sparkle; a pink one (`bg-trim`) grows behind the page being pointed at.
+
+- **Home submenu:** five painted nails with the lengths of a hand, one per section, each with its own polish and sticker. They come up one after another.
+- **Products submenu:** the collections (6 at most) on their own grounds with their first photo, and a button to every design.
+- **On phones** the menu is a full lavender page that grows like a drop of polish from its button in 480 ms, and goes back in 260 ms. The same nails stand beside the sections, and the collections scroll sideways.
+- **Footer:** petal ground, the logo on its own white sticker, and the links of the menus as pills with a nail (`NailChip`).
+- Painted nails are plain polish with a sticker. They never copy a design, so nobody takes them for a product.
 
 ### Hover
 
 | Element | Response |
 |---|---|
-| Navigation and text links | Underline draws from the left, leaves to the right |
-| Buttons | Color shift; arrows move 2 px in their direction |
+| Navigation | A pill grows behind the page; the nail of a section rises and tilts |
+| Text links | Underline draws from the left, leaves to the right |
+| Main button | Fills with pink and rises 2 px over a soft shadow; pressed, it shrinks back |
+| Other buttons, pills and filters | Fill with pink; arrows move 2 px in their direction |
 | Product card | Photo zooms gently and the name takes the link color |
-| Collection panel | The fan opens slightly further; the arrow moves 2 px |
+| Collection panel | A pink border; the fan opens slightly further; the arrow moves 2 px |
 | Gallery photo | Gentle zoom |
 | Drawn nails | The flower turns, the wings fold or the tulip leans |
 | Contact channels and language switch | Color shift, icon moves slightly |
 
 ## Avoid
 
-Gradients, glass, glow, eyebrow labels, section numbers, badges, icon card grids, equal rows of cards in consecutive sections, stock imagery, claims the photos do not prove.
+Gradients other than the glints of the border, glass, glow, eyebrow labels, section numbers, badges, icon card grids, equal rows of cards in consecutive sections, stock imagery, claims the photos do not prove.

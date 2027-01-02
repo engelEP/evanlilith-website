@@ -6,6 +6,7 @@ import { useState } from "react";
 import { NailFrame } from "@/components/common/nail-frame";
 import { Photo } from "@/components/common/photo";
 import { type Locale, localePath, PAGES } from "@/i18n/config";
+import { STRETCHED } from "@/lib/class-names";
 import { cn } from "@/lib/utils";
 import type { CatalogItem } from "@/types";
 
@@ -70,7 +71,7 @@ export function ProductTile({ item, isLarge, locale }: ProductTileProps) {
           prefetch={wanted ? null : false}
           onPointerEnter={want}
           onFocus={want}
-          className="after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:shadow-none! focus-visible:outline-none focus-visible:after:shadow-[0_0_0_7px_var(--background)] focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring focus-visible:after:outline-solid"
+          className={STRETCHED}
         >
           {name}
         </Link>

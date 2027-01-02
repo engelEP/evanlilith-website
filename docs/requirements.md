@@ -28,7 +28,7 @@ No i18n library. The Spanish dictionary defines the shape and the English one mu
 | White | `#FFFFFF` | `background`, `card` |
 
 - Headings use Fredoka (500), body uses Figtree, both through `next/font/google`.
-- Pill buttons, 24 px radius on image cards, thin borders, almost no shadow.
+- Pill buttons, 24 px radius on image cards, thin pink borders, almost no shadow.
 - Light theme only.
 - Signature element: a nail-shaped photo circled by the orbit from the logo, with four-point sparkles. The orbit appears only in the hero and the contact section; the nail outline also frames the small photos in the collection panels.
 - The logo has a white background, so it always sits on white.
@@ -46,7 +46,7 @@ Order: navbar, hero, featured products, collections, gallery, about, contact, fo
 | Gallery | Wall of up to 10 photos in several sizes, edge to edge, that open in an accessible lightbox with previous and next controls |
 | About | Process photo and brand message limited to what the photos show |
 | Contact | Only configured channels; a neutral message when there are none; decorative drawn nails |
-| Footer | Logo, navigation, configured channels, copyright |
+| Footer | Logo, navigation with sections and collections, configured channels, copyright |
 
 ## 4. Domain contracts
 
@@ -95,7 +95,7 @@ From the database, only published products are shown. The home page has the feat
 
 ### Navigation
 
-Two pages at the same level: Home, with its sections in a submenu, and Products. The submenu opens with the pointer, or with its own button for touch and keyboard, and closes with Escape. The mobile menu shows the sections below Home. The language switch stays on the page the visitor is on.
+Two pages at the same level: Home, with its sections in a submenu, and Products, with its collections (`NAV_COLLECTIONS_MAX`) in another. The names of the pages are links. A submenu opens with the pointer, or with its own button for touch and keyboard, and closes with Escape. The mobile menu fills the screen and shows both lists. The language switch stays on the page the visitor is on.
 
 ## 5. Shared carousel
 

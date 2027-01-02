@@ -2,17 +2,10 @@ import { ArrowRight } from "lucide-react";
 
 import { PageLink } from "@/components/common/page-link";
 import { NailFan } from "@/components/products/nail-fan";
-import { PANEL_THEMES } from "@/constants";
 import type { PanelShape } from "@/lib/bento";
+import { PANEL_GROUNDS, STRETCHED } from "@/lib/class-names";
 import { cn } from "@/lib/utils";
-import type { Category, PanelTheme } from "@/types";
-
-const PANEL_GROUNDS: Record<PanelTheme, string> = {
-  [PANEL_THEMES.lavender]: "bg-brand",
-  [PANEL_THEMES.petal]: "bg-accent",
-  [PANEL_THEMES.mist]: "bg-secondary",
-  [PANEL_THEMES.outline]: "border-foreground bg-background",
-};
+import type { Category } from "@/types";
 
 interface ShapeStyle {
   panel: string;
@@ -69,7 +62,7 @@ export function CollectionPanel({
   return (
     <article
       className={cn(
-        "group/panel relative isolate flex h-full overflow-hidden rounded-card border-2 border-transparent p-5 text-foreground transition-[scale] duration-160 active:motion-safe:scale-[0.98] lg:p-7",
+        "group/panel relative isolate flex h-full rounded-card border-2 border-transparent p-5 text-foreground transition-[scale,border-color] duration-160 hover:border-trim active:motion-safe:scale-[0.98] lg:p-7",
         PANEL_GROUNDS[category.theme],
         style.panel,
       )}
@@ -85,7 +78,11 @@ export function CollectionPanel({
           >
             <PageLink
               href={href}
-              className="after:absolute after:inset-0 after:z-20 after:rounded-card after:content-[''] focus-visible:shadow-none! focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-6 focus-visible:after:outline-ring focus-visible:after:outline-solid"
+              className={cn(
+                STRETCHED,
+                // Above the photos, and with its ring inside the panel.
+                "after:z-20 focus-visible:after:shadow-none focus-visible:after:-outline-offset-6",
+              )}
             >
               {category.name}
             </PageLink>

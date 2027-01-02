@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import type { CarouselApi } from "@/components/ui/carousel";
 import { REDUCED_MOTION_QUERY } from "@/constants";
+import { isOutOfSight } from "@/lib/out-of-sight";
 
 /** Time each position stays still. */
 const DELAY_MS = 5000;
@@ -10,8 +11,6 @@ const FOCUSED_SELECTOR = ":has(:focus-visible)";
 /** So does pointing at it. Touch screens keep `:hover` after a tap. */
 const HOVERED_SELECTOR = ":hover";
 const CAN_HOVER_QUERY = "(hover: hover)";
-/** An open dialog hides the page behind it from assistive technology. */
-const BEHIND_DIALOG_SELECTOR = '[aria-hidden="true"]';
 /** The whole carousel, with its buttons. */
 const CAROUSEL_SELECTOR = '[data-slot="carousel"]';
 
@@ -40,12 +39,7 @@ export function useAutoplay(api: CarouselApi, enabled: boolean) {
       (canHover.matches && root.matches(HOVERED_SELECTOR));
 
     const timer = window.setInterval(() => {
-      if (
-        !document.hidden &&
-        isInView(root) &&
-        !isHeld() &&
-        !root.closest(BEHIND_DIALOG_SELECTOR)
-      ) {
+      if (!isOutOfSight(root) && isInView(root) && !isHeld()) {
         api.scrollNext();
       }
     }, DELAY_MS);

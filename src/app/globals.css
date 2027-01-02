@@ -10,8 +10,8 @@
   --card-foreground: #120c18;
   --popover: #ffffff;
   --popover-foreground: #120c18;
-  --primary: #120c18;
-  --primary-foreground: #ffffff;
+  --primary: #f7dbe0;
+  --primary-foreground: #120c18;
   --secondary: #f8eefc;
   --secondary-foreground: #120c18;
   --muted: #f8eefc;
@@ -22,6 +22,7 @@
   --brand-foreground: #120c18;
   --link: #7a3d9c;
   --ring: #7a3d9c;
+  --trim: #eea3bc;
   --border: #eadcf1;
   --input: #eadcf1;
   --radius: 0.75rem;
@@ -50,6 +51,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-trim: var(--trim);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-link: var(--link);
@@ -104,6 +106,108 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      opacity: 0.75;
+    }
+  }
+}
+
+/*
+ * The border of the site: a pink ring. Two white glints run around it once when
+ * it appears, and again and again while pointed at or focused. At rest they are
+ * pink too, so the border is never broken on a white ground. The element needs
+ * a position. Without movement the ring stays pink.
+ */
+@property --trim-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Starts as the pink of `--trim`: an initial value takes no variable. */
+@property --trim-glint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #eea3bc;
+}
+
+@keyframes trim-turn {
+  25%,
+  75% {
+    --trim-glint: #ffffff;
+  }
+
+  to {
+    --trim-angle: 360deg;
+  }
+}
+
+@utility trim {
+  border: 2px solid transparent;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--trim-angle),
+      var(--trim) 10%,
+      var(--trim-glint) 25%,
+      var(--trim) 40% 60%,
+      var(--trim-glint) 75%,
+      var(--trim) 90%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: trim-turn 1.8s var(--ease-in-out);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:focus-visible::before,
+    &:has(:focus-visible)::before {
+      animation: trim-turn 2.4s linear infinite;
+    }
+
+    @media (hover: hover) {
+      &:hover::before {
+        animation: trim-turn 2.4s linear infinite;
+      }
+    }
+  }
+}
+
+/*
+ * The main action rises towards the pointer and goes back when pressed. Without
+ * movement it dims.
+ */
+@utility raised {
+  transition-property: background-color, box-shadow, opacity, translate, scale;
+  transition-duration: var(--default-transition-duration);
+  transition-timing-function: var(--ease-out);
+
+  @media (prefers-reduced-motion: no-preference) {
+    @media (hover: hover) {
+      &:hover {
+        box-shadow: 0 8px 14px -8px var(--trim);
+        translate: 0 -2px;
+      }
+    }
+
+    &:active {
+      box-shadow: none;
+      translate: none;
+      scale: 0.97;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active {
       opacity: 0.75;
     }
   }
@@ -411,32 +515,75 @@
 }
 
 /*
- * Mobile menu: the links follow the drawer. The animation belongs to the link
- * itself, not to the open state, so closing early never makes it jump.
+ * Mobile menu: it grows like a drop of polish from the button that opens it,
+ * and the same way back. Without movement the sheet only fades.
+ */
+@utility bubble {
+  --bubble-at: calc(100% - 2.25rem) 2.25rem;
+  --exit-duration: 260ms;
+
+  @media (prefers-reduced-motion: no-preference) {
+    translate: none !important;
+    clip-path: circle(150% at var(--bubble-at));
+    transition: clip-path 480ms var(--ease-drawer);
+
+    @starting-style {
+      clip-path: circle(0% at var(--bubble-at));
+    }
+
+    &[data-state="closed"] {
+      clip-path: circle(0% at var(--bubble-at));
+      transition: clip-path var(--exit-duration) var(--ease-out);
+    }
+  }
+}
+
+/*
+ * The content of the menus follows them. The animation belongs to the content
+ * itself, not to the open state of the sheet, so closing early never makes it
+ * jump.
  */
 @media (prefers-reduced-motion: no-preference) {
   [data-menu-item] {
-    animation: menu-item-in 180ms var(--ease-out) 40ms both;
+    animation: menu-item-in 380ms var(--ease-out) 90ms both;
   }
 
-  [data-menu-item]:nth-child(2) {
-    animation-delay: 65ms;
-  }
-
-  [data-menu-item]:nth-child(3) {
-    animation-delay: 85ms;
-  }
-
-  [data-menu-item]:nth-child(4) {
-    animation-delay: 100ms;
-  }
-
-  [data-menu-item]:nth-child(n + 5) {
-    animation-delay: 112ms;
+  [data-menu-item]:nth-child(n + 2) {
+    animation-delay: 150ms;
   }
 
   [data-menu-footer] {
-    animation: menu-item-in 170ms var(--ease-out) 120ms both;
+    animation: menu-item-in 380ms var(--ease-out) 210ms both;
+  }
+
+  /* Desktop submenus: the nails come up one after another. */
+  [data-submenu="open"] [data-submenu-item] {
+    display: block;
+    animation: submenu-nail-in 420ms var(--ease-out) backwards;
+  }
+
+  [data-submenu="open"] li:nth-child(2) [data-submenu-item] {
+    animation-delay: 35ms;
+  }
+
+  [data-submenu="open"] li:nth-child(3) [data-submenu-item] {
+    animation-delay: 70ms;
+  }
+
+  [data-submenu="open"] li:nth-child(4) [data-submenu-item] {
+    animation-delay: 105ms;
+  }
+
+  [data-submenu="open"] li:nth-child(n + 5) [data-submenu-item] {
+    animation-delay: 140ms;
+  }
+}
+
+@keyframes submenu-nail-in {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+    rotate: 10deg;
   }
 }
 
@@ -494,6 +641,6 @@
 @keyframes menu-item-in {
   from {
     opacity: 0;
-    translate: 1.5rem 0;
+    translate: 0 1.5rem;
   }
 }

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 
+import { Sticker } from "@/components/common/sticker";
 import { type Locale, locales, translatePath } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { cn } from "@/lib/utils";
@@ -17,10 +18,10 @@ export function LocaleSwitcher({ locale, dictionary }: LocaleSwitcherProps) {
   const path = usePathname();
 
   return (
-    <div
+    <Sticker
       role="group"
       aria-label={dictionary.label}
-      className="inline-flex shrink-0 rounded-full border bg-background"
+      className="inline-flex shrink-0 rounded-full bg-background"
     >
       {locales.map((item) => (
         /*
@@ -36,15 +37,13 @@ export function LocaleSwitcher({ locale, dictionary }: LocaleSwitcherProps) {
           aria-current={item === locale ? "page" : undefined}
           className={cn(
             "inline-flex min-h-11 min-w-11 pressable items-center justify-center rounded-full px-3 text-sm font-semibold",
-            item === locale
-              ? "bg-primary text-primary-foreground"
-              : "hover:bg-muted hover:text-link",
+            item === locale ? "bg-brand" : "hover:bg-trim",
           )}
         >
           {dictionary.short[item]}
           <span className="sr-only">, {dictionary.names[item]}</span>
         </a>
       ))}
-    </div>
+    </Sticker>
   );
 }

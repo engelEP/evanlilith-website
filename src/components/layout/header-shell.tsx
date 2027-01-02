@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
+import { Sticker } from "@/components/common/sticker";
 
-/** Sticky header that separates itself from the page once it scrolls. */
+/**
+ * Sticky bar that floats over the page like a sticker, and lifts once the page
+ * scrolls. Only the bar takes presses, not the space around it.
+ */
 export function HeaderShell({ children }: { children: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   // A pixel at the top of the page: once it leaves the screen, we scrolled.
@@ -29,14 +32,13 @@ export function HeaderShell({ children }: { children: ReactNode }) {
   return (
     <>
       <div ref={sentinelRef} aria-hidden className="absolute top-0 h-px w-px" />
-      <header
-        className={cn(
-          "sticky top-0 z-40 h-(--navbar-height) border-b border-transparent bg-background transition-[border-color,box-shadow] duration-200",
-          scrolled &&
-            "border-border shadow-[0_8px_24px_-18px_var(--foreground)]",
-        )}
-      >
-        {children}
+      <header className="pointer-events-none sticky top-0 z-40 h-(--navbar-height) px-2.5 py-2 sm:px-4 lg:px-8 lg:py-2.5">
+        <Sticker
+          raised={scrolled}
+          className="pointer-events-auto mx-auto flex h-full max-w-6xl items-center justify-between gap-2 rounded-full bg-background pr-1.5 pl-4 sm:gap-3 lg:pr-3 lg:pl-7"
+        >
+          {children}
+        </Sticker>
       </header>
     </>
   );
